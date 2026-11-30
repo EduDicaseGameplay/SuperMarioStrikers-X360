@@ -1,0 +1,54 @@
+--- a/include/types.h
++++ b/include/types.h
+@@ -5,7 +5,11 @@
+ // Custom types
+ typedef int BOOL;
+ typedef unsigned int uint;
++#ifdef TARGET_XENON
++#include <stddef.h> /* PORT(xenon): the XDK CRT size_t (unsigned int) */
++#else
+ typedef unsigned long size_t;
++#endif
+ 
+ // Standard types
+ typedef signed char s8;
+@@ -81,8 +85,10 @@
+ #else
+ #undef NULL
+ #define NULL 0
++#ifndef TARGET_XENON /* PORT(xenon): VS2010 has the nullptr keyword; a macro 0 breaks std::pair(nullptr, nullptr) */
+ #undef nullptr
+ #define nullptr 0
++#endif
+ #endif
+ 
+ // Random and useful macros
+--- a/include/dolphin/types.h
++++ b/include/dolphin/types.h
+@@ -58,7 +58,7 @@
+ #endif
+ #endif
+ 
+-#ifdef TARGET_PC
++#if defined(TARGET_PC) || defined(TARGET_XENON)
+ #include <stddef.h>
+ #else
+ typedef unsigned long size_t;
+@@ -67,7 +67,7 @@
+ #endif
+ #endif
+ 
+-#if !defined(__cplusplus) || __cplusplus < 201103L
++#if !defined(__cplusplus) || (__cplusplus < 201103L && !defined(TARGET_XENON)) // PORT(xenon): VS2010 has nullptr
+ // Define nullptr as NULL
+ #ifndef nullptr
+ #define nullptr NULL
+@@ -110,7 +110,7 @@
+ 
+ #if defined(__MWERKS__)
+ #define AT_ADDRESS(addr) : (addr)
+-#elif defined(__GNUC__)
++#elif defined(__GNUC__) || defined(_MSC_VER)
+ #define AT_ADDRESS(addr)
+ #else
+ #error unknown compiler

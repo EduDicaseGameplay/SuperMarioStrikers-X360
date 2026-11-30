@@ -1,0 +1,15 @@
+--- a/include/Game/Drawable/DrawableExplosionFragment.h
++++ b/include/Game/Drawable/DrawableExplosionFragment.h
+@@ -36,10 +36,12 @@
+     }
+ }
+ 
++#ifndef TARGET_XENON // PORT(xenon): no such specialization exists; the .cpp instantiates the generic body
+ template <>
+ void DrawableExplosionFragment::Replay<SaveFrame>(SaveFrame&);
+ 
+ template <>
+ void DrawableExplosionFragment::Replay<LoadFrame>(LoadFrame&);
++#endif
+ 
+ #endif // _DRAWABLEEXPLOSIONFRAGMENT_H_

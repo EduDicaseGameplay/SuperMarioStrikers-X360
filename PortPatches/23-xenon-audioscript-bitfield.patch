@@ -1,0 +1,17 @@
+--- a/src/Game/Audio/AudioScriptEventMgr.cpp
++++ b/src/Game/Audio/AudioScriptEventMgr.cpp
+@@ -264,7 +264,14 @@
+  */
+ void AudioScriptEventMgr::FireEvent(AudioScriptEventMgr::AUDIO_EVENT Event, AudioScriptEventMgr::AUDIO_EVENT_TEAM Team)
+ {
++#ifdef TARGET_XENON
++    // PORT(xenon): VS2010 rejects aggregate init of enum bit-fields; same values, member by member
++    AUDIO_EVENT_RECORD aer;
++    aer.Event = Event;
++    aer.Team = Team;
++#else
+     AUDIO_EVENT_RECORD aer = { Event, Team };
++#endif
+     g_PendingEvents.AddEnd(aer);
+ }
+ 

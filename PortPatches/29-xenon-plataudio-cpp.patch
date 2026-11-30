@@ -1,0 +1,14 @@
+--- a/src/NL/plat/plataudio.cpp
++++ b/src/NL/plat/plataudio.cpp
+@@ -1872,7 +1872,11 @@
+ /**
+  * Offset/Address/Size: 0x2864 | 0x801C7060 | size: 0x28
+  */
++#ifdef TARGET_XENON
++void* musyXAlloc(size_t size)
++#else
+ void* musyXAlloc(u32 size)
++#endif
+ {
+     return nlMalloc(size, 0x20, false);
+ }

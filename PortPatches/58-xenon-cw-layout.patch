@@ -1,0 +1,161 @@
+--- a/src/Game/Audio/StreamTrack.cpp
++++ b/src/Game/Audio/StreamTrack.cpp
+@@ -601,8 +601,17 @@
+  */
+ void AudioStreamTrack::StreamTrack::StopQStream(QUEUED_STREAM* pQueuedStream)
+ {
++#ifdef TARGET_XENON
++    // PORT(xenon), como o port de PC: o original lia o byte 0xB, onde esses bits ficam so no layout de campos de bits
++    // do CodeWarrior (do bit mais alto para o mais baixo, e os bool na mesma palavra). No cl do XDK o byte 0xB e outro
++    // pedaco de StartVolume/VolGroup: TrackOwnsStream saia errado, o stream parado nao ia para a lista de exclusao e o
++    // arquivo dele nunca fechava; a cada gol (musica e narracao) os 32 arquivos do jogo acabavam e o jogo travava no
++    // fim da partida (STR-28: Xenia boot64, "nenhum dos 32 arquivos do jogo livre").
++    StopStream(pQueuedStream->pStream, pQueuedStream->TrackOwnsStream);
++#else
+     unsigned char flags = *((unsigned char*)pQueuedStream + 0xB);
+     StopStream(pQueuedStream->pStream, (flags >> 1) & 1);
++#endif
+ 
+     DLListEntry<QUEUED_STREAM>* entry = (DLListEntry<QUEUED_STREAM>*)((char*)pQueuedStream - 8);
+ 
+--- a/src/Game/FE/Overlay/OverlayHandlerSTSX2.cpp
++++ b/src/Game/FE/Overlay/OverlayHandlerSTSX2.cpp
+@@ -1,4 +1,7 @@
+ #include "Game/OverlayHandlerSTSX2.h"
++#ifdef TARGET_XENON
++#include "Game/Goalie.h" // PORT(xenon): GoalScoredData
++#endif
+ #include "Game/BaseSceneHandler.h"
+ #include "Game/FE/FEAudio.h"
+ #include "Game/Sys/eventman.h"
+@@ -103,7 +106,13 @@
+             }
+         }
+ 
++#ifdef TARGET_XENON
++        // PORT(xenon), como o port de PC: o original lia o halfword em data+6, onde uGoalType fica so no layout de
++        // campos de bits do CodeWarrior (do bit mais alto); no cl do XDK ali ficam uTeamIndex/uNumGoalsScored.
++        u32 val = data != NULL ? ((GoalScoredData*)data)->uGoalType : 0;
++#else
+         u32 val = (*(u16*)((u8*)data + 6) >> 1) & 0x7FFF;
++#endif
+         if (val == 6)
+         {
+             FEPresentation* pres = self->m_pFEPresentation;
+--- a/src/Game/Physics/PhysicsBanana.cpp
++++ b/src/Game/Physics/PhysicsBanana.cpp
+@@ -5,6 +5,12 @@
+ #include "Game/Character.h"
+ #include "Game/Player.h"
+ #include "Game/Physics/PhysicsCharacter.h"
++#ifdef TARGET_XENON
++#include "Game/Physics/PhysicsAIBall.h"   // PORT(xenon): m_pAIBall
++#include "Game/Physics/PhysicsNPC.h"      // PORT(xenon): mpAINPC
++#include "Game/Render/SkinAnimatedNPC.h"  // PORT(xenon): tipo do NPC
++#include "Game/Ball.h"                    // PORT(xenon): cBall
++#endif
+ 
+ #include "NL/nlMemory.h"
+ 
+@@ -136,8 +142,15 @@
+     }
+     case 0x0F:
+     {
++#ifdef TARGET_XENON
++        // PORT(xenon), como o port de PC: os mesmos campos pelo nome em vez de deslocamentos do console
++        // (PhysicsAIBall::m_pAIBall 0x40, cBall::m_pOwner 0x24, m_tShotTimer 0x08, mbCanDamage 0xA2).
++        cBall* pBall = ((PhysicsAIBall*)other)->m_pAIBall;
++        cCharacter* character = (cCharacter*)pBall->m_pOwner;
++#else
+         cCharacter* charData = *(cCharacter**)((u8*)other + 0x40);
+         cCharacter* character = *(cCharacter**)((u8*)charData + 0x24);
++#endif
+         if (character != NULL && character->m_eClassType == FIELDER)
+         {
+             if (m_pPowerupObject->mtNoHitTimer.m_uPackedTime != 0 && m_pPowerupObject->m_pThrower == (cFielder*)character)
+@@ -151,6 +164,12 @@
+         }
+         {
+             bool hasBall = false;
++#ifdef TARGET_XENON
++            if (pBall->m_tShotTimer.m_uPackedTime != 0 && pBall->mbCanDamage)
++            {
++                hasBall = true;
++            }
++#else
+             void* ballPtr = *(void**)((u8*)charData + 0x08);
+             if (ballPtr != NULL)
+             {
+@@ -160,6 +179,7 @@
+                     hasBall = true;
+                 }
+             }
++#endif
+             if (!hasBall)
+             {
+                 if (m_pTriggerCallbackFunc != NULL)
+@@ -214,8 +234,14 @@
+     {
+         if (m_pPowerupObject->mtNoHitTimer.m_uPackedTime != 0)
+         {
++#ifdef TARGET_XENON
++            // PORT(xenon), como o port de PC: PhysicsNPC::mpAINPC (0x30) e o tipo do NPC pela chamada certa; o
++            // original chamava o slot de vtable de PhysicsObject sobre um SkinAnimatedNPC.
++            if (((SkinAnimatedNPC*)((PhysicsNPC*)other)->mpAINPC)->GetSkinAnimatedNPC_Type() == SkinAnimatedNPC_BOWSER)
++#else
+             PhysicsObject* innerObj = *(PhysicsObject**)((u8*)other + 0x30);
+             if (innerObj->GetObjectType() == 0x4)
++#endif
+             {
+                 if (m_pPowerupObject->m_pThrower == NULL)
+                 {
+--- a/src/Game/SH/SHCupChooseCaptain.cpp
++++ b/src/Game/SH/SHCupChooseCaptain.cpp
+@@ -1,4 +1,7 @@
+ #include "Game/SH/SHCupChooseCaptain.h"
++#ifdef TARGET_XENON
++#include "Game/SH/SHCupHub.h" // PORT(xenon): CupHubScene::mDoAutoSave
++#endif
+ #include "Game/GameInfo.h"
+ #include "Game/GameSceneManager.h"
+ #include "Game/FE/feHelpFuncs.h"
+@@ -399,7 +402,13 @@
+                 nlSingleton<GameSceneManager>::Instance()->Pop();
+                 SceneList nextScene = mIsSuperCup ? SCENE_SUPER_CUP_STANDINGS : SCENE_CUP_STANDINGS;
+                 BaseSceneHandler* hubScene = nlSingleton<GameSceneManager>::Instance()->Push(nextScene, SCREEN_FORWARD, false);
++#ifdef TARGET_XENON
++                // PORT(xenon): o campo pelo nome (0x226 e o deslocamento de CupHubScene::mDoAutoSave no CodeWarrior),
++                // como GameInfo.cpp e SHCupCheater.cpp ja fazem; nao depende do layout do cl do XDK.
++                ((CupHubScene*)hubScene)->mDoAutoSave = true;
++#else
+                 *(u8*)((u8*)hubScene + 0x226) = 1;
++#endif
+                 FEAudio::PlayAnimAudioEvent("sfx_accept", false);
+             }
+             else if (g_pFEInput->JustPressed(FE_ALL_PADS, 0x200, false, NULL))
+--- a/src/Game/SH/SHPausePostGame.cpp
++++ b/src/Game/SH/SHPausePostGame.cpp
+@@ -10,6 +10,9 @@
+ #include "Game/Game.h"
+ #include "Game/GameInfo.h"
+ #include "Game/OverlayManager.h"
++#ifdef TARGET_XENON
++#include "Game/FE/Overlay/OverlayHandlerSummary.h" // PORT(xenon): SummaryOverlay::mButtonState
++#endif
+ #include "NL/nlLocalization.h"
+ #include "NL/nlString.h"
+ 
+@@ -327,7 +330,13 @@
+     if (g_pFEInput->JustPressed(FE_ALL_PADS, 0x200, false, NULL))
+     {
+         BaseSceneHandler* summary = nlSingleton<OverlayManager>::Instance()->Push(OVERLAY_SUMMARY, SCREEN_NOTHING, true);
++#ifdef TARGET_XENON
++        // PORT(xenon): o campo pelo nome (0xC3C e SummaryOverlay::mButtonState no CodeWarrior); nao depende do layout
++        // do cl do XDK.
++        ((SummaryOverlay*)summary)->mButtonState = (ButtonComponent::ButtonState)1;
++#else
+         *(ButtonComponent::ButtonState*)((u8*)summary + 0xC3C) = (ButtonComponent::ButtonState)1;
++#endif
+         FEAudio::PlayAnimAudioEvent("sfx_back", false);
+         return;
+     }

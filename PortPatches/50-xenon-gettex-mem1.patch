@@ -1,0 +1,15 @@
+--- a/src/NL/glx/glxTexture.cpp
++++ b/src/NL/glx/glxTexture.cpp
+@@ -229,7 +229,12 @@
+     int index;
+ 
+     // Check if handle is already a PlatTexture pointer (high byte 0x80)
++#ifdef TARGET_XENON
++    /* PORT (Xbox 360): o teste era "byte alto 0x80" (MEM1 cacheada do GameCube); o MEM1 do port e outro bloco. */
++    if (xe_in_mem1(handle, 4))
++#else
+     if (((handle & 0xFF000000) + 0x80000000) == 0)
++#endif
+     {
+         // Check for the PlatTexture "PTEX" type tag.
+         if ((*(unsigned long*)handle - 0x50540000) == 0x4558)

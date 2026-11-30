@@ -1,0 +1,22 @@
+--- a/src/Game/Sys/gcmemcard.cpp
++++ b/src/Game/Sys/gcmemcard.cpp
+@@ -4,7 +4,9 @@
+ #include "NL/nlMemory.h"
+ #include <dolphin/dvd.h>
+ 
++#ifndef TARGET_XENON // PORT(xenon): the CRT declares memset with size_t
+ extern "C" void* memset(void*, int, unsigned long);
++#endif
+ 
+ inline MemCard::MemCard(unsigned long slot)
+     : m_State(IS_IDLE)
+@@ -22,7 +24,9 @@
+ MemCard** g_MemCards = MemCards;
+ bool MemCard::s_InitDone;
+ 
++#ifndef TARGET_XENON // PORT(xenon): the CRT declares memset with size_t
+ extern "C" void* memset(void*, int, unsigned long);
++#endif
+ 
+ /**
+  * Offset/Address/Size: 0x12DC | 0x801CAA4C | size: 0xF4

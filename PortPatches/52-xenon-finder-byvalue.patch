@@ -1,0 +1,183 @@
+--- a/src/Game/SH/SHCrossFader.cpp
++++ b/src/Game/SH/SHCrossFader.cpp
+@@ -1,3 +1,6 @@
++// PORT(xenon), como o port de PC: Find recebe InlineHasher por valor. No CW (EABI) struct por valor ia como
++// ponteiro para copia, entao chamar pela assinatura por referencia dava no mesmo; no MSVC do 360 vai no registrador,
++// e o Find recebia enderecos no lugar dos hashes (imagem nao achada, escrita invalida: boot26-28 no Xenia).
+ #include "Game/SH/SHCrossFader.h"
+ 
+ #include "NL/nlColour.h"
+@@ -109,14 +112,14 @@
+                 FindImageByRef byRef;
+             } f1;
+             f1.byValue = FEFinder<TLImageInstance, 2>::Find<FEPresentation>;
+-            TLImageInstance* found = f1.byRef(
++            TLImageInstance* found = f1.byValue(
+                 pPresentation,
+-                (InlineHasher&)hB,
+-                (InlineHasher&)h9,
+-                (InlineHasher&)h7,
+-                (InlineHasher&)h5,
+-                (InlineHasher&)h3,
+-                (InlineHasher&)h1);
++                (InlineHasher)hB,
++                (InlineHasher)h9,
++                (InlineHasher)h7,
++                (InlineHasher)h5,
++                (InlineHasher)h3,
++                (InlineHasher)h1);
+ 
+             if (found == NULL)
+             {
+@@ -154,14 +157,14 @@
+                 FindImageByRef byRef;
+             } f2;
+             f2.byValue = FEFinder<TLImageInstance, 2>::Find<FEPresentation>;
+-            mImageInstances[i] = f2.byRef(
++            mImageInstances[i] = f2.byValue(
+                 pPresentation,
+-                (InlineHasher&)s8,
+-                (InlineHasher&)s6,
+-                (InlineHasher&)s4,
+-                (InlineHasher&)h5,
+-                (InlineHasher&)h3,
+-                (InlineHasher&)h1);
++                (InlineHasher)s8,
++                (InlineHasher)s6,
++                (InlineHasher)s4,
++                (InlineHasher)h5,
++                (InlineHasher)h3,
++                (InlineHasher)h1);
+ 
+             if (i == 0)
+             {
+@@ -205,14 +208,14 @@
+             FindImageByRef byRef;
+         } f3;
+         f3.byValue = FEFinder<TLImageInstance, 2>::Find<FEPresentation>;
+-        mCurrentImageInstance = f3.byRef(
++        mCurrentImageInstance = f3.byValue(
+             pPresentation,
+-            (InlineHasher&)t8,
+-            (InlineHasher&)t6,
+-            (InlineHasher&)t4,
+-            (InlineHasher&)h5,
+-            (InlineHasher&)h3,
+-            (InlineHasher&)h1);
++            (InlineHasher)t8,
++            (InlineHasher)t6,
++            (InlineHasher)t4,
++            (InlineHasher)h5,
++            (InlineHasher)h3,
++            (InlineHasher)h1);
+ 
+         mFadeState = FS_FADE_IN_INIT;
+         mCurrentImage = 0;
+--- a/src/Game/SH/SHChooseCup.cpp
++++ b/src/Game/SH/SHChooseCup.cpp
+@@ -1,3 +1,6 @@
++// PORT(xenon), como o port de PC: Find recebe InlineHasher por valor. No CW (EABI) struct por valor ia como
++// ponteiro para copia, entao chamar pela assinatura por referencia dava no mesmo; no MSVC do 360 vai no registrador,
++// e o Find recebia enderecos no lugar dos hashes (imagem nao achada, escrita invalida: boot26-28 no Xenia).
+ #include "Game/SH/SHChooseCup.h"
+ #include "Game/GameInfo.h"
+ #include "Game/GameSceneManager.h"
+@@ -219,7 +222,7 @@
+     hA = hash;
+     hB = hash;
+ 
+-    TLImageInstance* pTrophyImage = findImage.byRef(slide, (InlineHasher&)hB, (InlineHasher&)h9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++    TLImageInstance* pTrophyImage = findImage.byValue(slide, (InlineHasher)hB, (InlineHasher)h9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+     mCupImage->mImageInstance = pTrophyImage;
+ 
+     DisplayCup();
+@@ -243,7 +246,7 @@
+     sA = hash;
+     sB = hash;
+ 
+-    TLTextInstance* scrollText = findText.byRef(slide, (InlineHasher&)sB, (InlineHasher&)s9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++    TLTextInstance* scrollText = findText.byValue(slide, (InlineHasher)sB, (InlineHasher)s9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+     gl_ScreenInfo* screenInfo = glGetScreenInfo();
+     FEScrollText* ticker = new (nlMalloc(sizeof(FEScrollText), 0x20, true)) FEScrollText(scrollText, 0, screenInfo->ScreenWidth + 0x32);
+@@ -271,7 +274,7 @@
+     p8 = hash;
+     p7 = hash;
+ 
+-    mButtons.mButtonInstance = findComp.byRef(m_pFEPresentation, (InlineHasher&)p8, (InlineHasher&)p6, (InlineHasher&)p4, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++    mButtons.mButtonInstance = findComp.byValue(m_pFEPresentation, (InlineHasher)p8, (InlineHasher)p6, (InlineHasher)p4, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+     mButtons.SetState(ButtonComponent::BS_A_AND_B);
+ 
+     q0 = 0;
+@@ -293,7 +296,7 @@
+     q8 = hash;
+     q7 = hash;
+ 
+-    mButtons2.mButtonInstance = findComp.byRef(m_pFEPresentation, (InlineHasher&)q8, (InlineHasher&)q6, (InlineHasher&)q4, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++    mButtons2.mButtonInstance = findComp.byValue(m_pFEPresentation, (InlineHasher)q8, (InlineHasher)q6, (InlineHasher)q4, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+     mButtons2.SetState(ButtonComponent::BS_A_AND_B);
+ }
+ 
+@@ -379,7 +382,7 @@
+             hA = hash;
+             hB = hash;
+ 
+-            TLComponentInstance* textComp = findComp.byRef(activeSlide, (InlineHasher&)hB, (InlineHasher&)h9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++            TLComponentInstance* textComp = findComp.byValue(activeSlide, (InlineHasher)hB, (InlineHasher)h9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+             textComp->m_bVisible = mCupInProgressVisible;
+             mCupInProgressDirty = false;
+@@ -457,7 +460,7 @@
+         sA = hash;
+         sB = hash;
+ 
+-        TLComponentInstance* starComp = findComp.byRef(presentation->m_currentSlide, (InlineHasher&)sA, (InlineHasher&)s9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++        TLComponentInstance* starComp = findComp.byValue(presentation->m_currentSlide, (InlineHasher)sA, (InlineHasher)s9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+         float starTime = starComp->GetActiveSlide()->m_time;
+ 
+@@ -492,7 +495,7 @@
+             tA = hash2;
+             tB = hash2;
+ 
+-            TLTextInstance* scrollText = findText.byRef(activeSlide, (InlineHasher&)tB, (InlineHasher&)t9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++            TLTextInstance* scrollText = findText.byValue(activeSlide, (InlineHasher)tB, (InlineHasher)t9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+             scrollText->SetStringId("CHOOSE_CUP_TICKER");
+             mTicker->ApplyNewTextInstancePointer(scrollText, 8000.0f, 100.0f);
+@@ -518,7 +521,7 @@
+             yA = hash;
+             yB = hash;
+ 
+-            starComp = findComp.byRef(presentation->m_currentSlide, (InlineHasher&)yA, (InlineHasher&)y9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++            starComp = findComp.byValue(presentation->m_currentSlide, (InlineHasher)yA, (InlineHasher)y9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+             starComp->Update(starTime);
+         }
+@@ -558,7 +561,7 @@
+         vA = hash;
+         vB = hash;
+ 
+-        TLComponentInstance* starComp = findComp.byRef(presentation->m_currentSlide, (InlineHasher&)vA, (InlineHasher&)v9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++        TLComponentInstance* starComp = findComp.byValue(presentation->m_currentSlide, (InlineHasher)vA, (InlineHasher)v9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+         float starTime = starComp->GetActiveSlide()->m_time;
+ 
+@@ -593,7 +596,7 @@
+             wA = hash2;
+             wB = hash2;
+ 
+-            TLTextInstance* scrollText = findText.byRef(activeSlide, (InlineHasher&)wB, (InlineHasher&)w9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++            TLTextInstance* scrollText = findText.byValue(activeSlide, (InlineHasher)wB, (InlineHasher)w9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+             scrollText->SetStringId("CHOOSE_CUP_TICKER");
+             mTicker->ApplyNewTextInstancePointer(scrollText, 8000.0f, 100.0f);
+@@ -619,7 +622,7 @@
+             xA = hash;
+             xB = hash;
+ 
+-            starComp = findComp.byRef(presentation->m_currentSlide, (InlineHasher&)xA, (InlineHasher&)x9, (InlineHasher&)h7, (InlineHasher&)h5, (InlineHasher&)h3, (InlineHasher&)h1);
++            starComp = findComp.byValue(presentation->m_currentSlide, (InlineHasher)xA, (InlineHasher)x9, (InlineHasher)h7, (InlineHasher)h5, (InlineHasher)h3, (InlineHasher)h1);
+ 
+             starComp->Update(starTime);
+         }

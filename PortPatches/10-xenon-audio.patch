@@ -1,0 +1,90 @@
+--- a/src/Game/Audio/audio.cpp
++++ b/src/Game/Audio/audio.cpp
+@@ -20,22 +20,38 @@
+ // The namespace PlatAudio and class PlatAudio can coexist
+ #include "Game/Sys/PlatStream.h"
+ 
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, bool>(const bool& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, int>(const int& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, float>(const float& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, const char*>(const char* const& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ float LexicalCast<float, bool>(const bool& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ float LexicalCast<float, int>(const int& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ float LexicalCast<float, float>(const float& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ float LexicalCast<float, const char*>(const char* const& value);
++#endif
+ 
+ enum FadeType
+ {
+@@ -2098,42 +2114,42 @@
+     sndAtr.ms_EventName = sfxEventData.eventName;
+     sndAtr.mi_GroupPriority = sfxEventData.eventPriority;
+ 
+-    char* pdest = strstr(szSFXType, "CROWDSFX");
++    char* pdest = (char*)strstr(szSFXType, "CROWDSFX");
+     int loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {
+         return gCrowdSFX.Play(sndAtr);
+     }
+ 
+-    pdest = strstr(szSFXType, "NISSFX");
++    pdest = (char*)strstr(szSFXType, "NISSFX");
+     loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {
+         return gWorldSFX.Play(sndAtr);
+     }
+ 
+-    pdest = strstr(szSFXType, "BALLSFX");
++    pdest = (char*)strstr(szSFXType, "BALLSFX");
+     loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {
+         return gStadGenSFX.Play(sndAtr);
+     }
+ 
+-    pdest = strstr(szSFXType, "STADSFX");
++    pdest = (char*)strstr(szSFXType, "STADSFX");
+     loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {
+         return gStadGenSFX.Play(sndAtr);
+     }
+ 
+-    pdest = strstr(szSFXType, "WORLDSFX");
++    pdest = (char*)strstr(szSFXType, "WORLDSFX");
+     loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {
+         return gWorldSFX.Play(sndAtr);
+     }
+ 
+-    pdest = strstr(szSFXType, "PWRUPSFX");
++    pdest = (char*)strstr(szSFXType, "PWRUPSFX");
+     loc = pdest - szSFXType;
+     if (pdest != NULL && loc == 0)
+     {

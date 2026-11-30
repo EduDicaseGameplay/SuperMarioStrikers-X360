@@ -1,0 +1,46 @@
+--- a/include/NL/detail/nlFunctionPreProcTemplate.h
++++ b/include/NL/detail/nlFunctionPreProcTemplate.h
+@@ -18,6 +18,15 @@
+         : Base(function)
+     {
+     }
++
++#ifdef TARGET_XENON
++    /* PORT (Xbox 360): o cl do VS2010 escolhe o construtor template abaixo para copiar um Function, embrulha a
++     * copia num FunctorImpl<Function> e recursa ate estourar a pilha (boot24). Copia explicita = copia da base. */
++    Function(const Function& other)
++        : Base(static_cast<const Base&>(other))
++    {
++    }
++#endif
+ 
+     template <typename Callable>
+     Function(Callable callable)
+@@ -234,6 +243,13 @@
+     {
+     }
+ 
++#ifdef TARGET_XENON
++    Function(const Function& other) /* PORT (Xbox 360): ver o wrapper primario */
++        : Base(static_cast<const Base&>(other))
++    {
++    }
++#endif
++
+     template <typename Callable>
+     Function(Callable callable)
+         : Base(callable)
+@@ -276,6 +292,13 @@
+     {
+     }
+ 
++#ifdef TARGET_XENON
++    Function(const Function& other) /* PORT (Xbox 360): ver o wrapper primario */
++        : Base(static_cast<const Base&>(other))
++    {
++    }
++#endif
++
+     template <typename Callable>
+     Function(Callable callable)
+         : Base(callable)

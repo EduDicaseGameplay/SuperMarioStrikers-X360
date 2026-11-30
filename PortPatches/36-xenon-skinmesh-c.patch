@@ -1,0 +1,69 @@
+--- a/src/Game/GL/gluSkinMesh.cpp
++++ b/src/Game/GL/gluSkinMesh.cpp
+@@ -89,6 +89,9 @@
+ 
+         SkinPairList* curr = nlRingGetStart<SkinPairList>(skinPairs);
+         int matrixOffset = 0;
++#ifdef TARGET_XENON
++        const nlMatrix4* xeSkinMtx = NULL; // PORT(xenon): the paired-single registers f2-f9 of the asm
++#endif
+ 
+         if (curr != NULL)
+         {
+@@ -97,6 +100,9 @@
+                 // clang-format off
+                 if (curr->num != 0) {
+                     register const nlMatrix4* pMatrix = &tempMatrices[matrixOffset];
++#ifdef TARGET_XENON
++                    xeSkinMtx = pMatrix;
++#else
+                     asm {
+                         psq_l f2, 0x0(pMatrix), 0, qr0
+                         psq_l f3, 0x8(pMatrix), 0, qr0
+@@ -107,6 +113,7 @@
+                         psq_l f8, 0x30(pMatrix), 0, qr0
+                         psq_l f9, 0x38(pMatrix), 0, qr0
+                     }
++#endif
+                 }
+                 // clang-format on
+ 
+@@ -130,6 +137,30 @@
+                     register nlVector3& outNormal = outNormals[index];
+ 
+                     // clang-format off
++#ifdef TARGET_XENON
++                    // PORT(xenon): C for the paired-single block: out += w * (v * M) for the position (with the
++                    // translation row) and the normal (without). Inputs are read before the stores, as in the asm.
++                    {
++                        const nlMatrix4& M = *xeSkinMtx;
++                        const float vx = inVertex.x, vy = inVertex.y, vz = inVertex.z;
++                        const float nx = pInN->x, ny = pInN->y, nz = pInN->z;
++                        const float w = vertexWeight;
++                        const float px = M.e2[0][0] * vx + M.e2[1][0] * vy + M.e2[2][0] * vz + M.e2[3][0];
++                        const float py = M.e2[0][1] * vx + M.e2[1][1] * vy + M.e2[2][1] * vz + M.e2[3][1];
++                        const float pz = M.e2[0][2] * vx + M.e2[1][2] * vy + M.e2[2][2] * vz + M.e2[3][2];
++                        const float qx = M.e2[0][0] * nx + M.e2[1][0] * ny + M.e2[2][0] * nz;
++                        const float qy = M.e2[0][1] * nx + M.e2[1][1] * ny + M.e2[2][1] * nz;
++                        const float qz = M.e2[0][2] * nx + M.e2[1][2] * ny + M.e2[2][2] * nz;
++                        const float ox = outVertex.x, oy = outVertex.y, oz = outVertex.z;
++                        const float onx = outNormal.x, ony = outNormal.y, onz = outNormal.z;
++                        outNormal.x = qx * w + onx;
++                        outNormal.y = qy * w + ony;
++                        outNormal.z = qz * w + onz;
++                        outVertex.x = px * w + ox;
++                        outVertex.y = py * w + oy;
++                        outVertex.z = pz * w + oz;
++                    }
++#else
+                     asm {
+                         psq_l f17, 0x0(inVertex), 0, qr0
+                         psq_l f18, 0x8(inVertex), 1, qr0
+@@ -163,6 +194,7 @@
+                         psq_st f15, 0x0(outVertex), 0, qr0
+                         psq_st f16, 0x8(outVertex), 1, qr0
+                     }
++#endif
+                     // clang-format on
+                 }
+ 

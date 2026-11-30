@@ -1,0 +1,15 @@
+--- a/include/Game/Drawable/DrawablePowerup.h
++++ b/include/Game/Drawable/DrawablePowerup.h
+@@ -39,10 +39,12 @@
+     }
+ }
+ 
++#ifndef TARGET_XENON // PORT(xenon): no such specialization exists; the .cpp instantiates the generic body
+ template <>
+ void DrawablePowerup::Replay<SaveFrame>(SaveFrame&);
+ 
+ template <>
+ void DrawablePowerup::Replay<LoadFrame>(LoadFrame&);
++#endif
+ 
+ #endif // _DRAWABLEPOWERUP_H_

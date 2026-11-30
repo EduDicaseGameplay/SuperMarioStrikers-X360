@@ -1,0 +1,18 @@
+--- a/src/Game/Camera/ReplayCamera.cpp
++++ b/src/Game/Camera/ReplayCamera.cpp
+@@ -24,6 +24,7 @@
+  * Replace this with a form that keeps the definition in nlBasicString.h as soon
+  * as one is found. See smstrikers-notes docs/0047.
+  */
++#ifndef TARGET_XENON // PORT(xenon): duplicate of the generic body in nlBasicString.h (see comment above)
+ template <>
+ BasicString<char, Detail::TempStringAllocator>& BasicString<char, Detail::TempStringAllocator>::AppendInPlace<Detail::TempStringAllocator>(const BasicString<char, Detail::TempStringAllocator>& rhs)
+ {
+@@ -54,6 +55,7 @@
+     insert(at, begin, rhsData != 0 ? rhsData->mData.mData + rhsData->mData.mSize - 1 : 0);
+     return *this;
+ }
++#endif
+ 
+ static inline float GetSideDirection(int side)
+ {

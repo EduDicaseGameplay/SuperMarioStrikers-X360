@@ -1,0 +1,12 @@
+--- a/src/Game/Audio/AudioEventHandler.cpp
++++ b/src/Game/Audio/AudioEventHandler.cpp
+@@ -28,7 +28,9 @@
+ #include "NL/nlString.h"
+ #include "NL/nlTask.h"
+ 
++#ifndef TARGET_XENON // PORT(xenon): nlPrintf is already declared with C++ linkage
+ extern "C" int nlPrintf(const char*, ...);
++#endif
+ 
+ namespace PlatAudio
+ {

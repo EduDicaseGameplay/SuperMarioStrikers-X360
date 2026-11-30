@@ -1,0 +1,11 @@
+--- a/src/Game/FE/feTweenFuncs.cpp
++++ b/src/Game/FE/feTweenFuncs.cpp
+@@ -54,7 +54,7 @@
+ 
+     p = (float)(0.3 * (double)d);
+     sinv = nlSin((u16)(s32)(10430.378f * ((6.2831855f * ((t * d) - p / 4.0f)) / p)));
+-    prod = c * pow(2.0, -10.0f * t);
++    prod = c * pow(2.0, (double)(-10.0f * t));
+     return (float)(b + ((prod * sinv) + c));
+ }
+ 

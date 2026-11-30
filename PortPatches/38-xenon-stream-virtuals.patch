@@ -1,0 +1,43 @@
+--- a/include/Game/Sys/GCStreamVirtuals.h
++++ b/include/Game/Sys/GCStreamVirtuals.h
+@@ -2,6 +2,7 @@
+ #define _GCSTREAMVIRTUALS_H_
+ 
+ #include "Game/Sys/GCStream.h"
++
+ 
+ inline void GCAudioStreaming::StereoAudioStream::_InterleavedHdrReadCB(
+     nlFile* pFile, void* pData, unsigned int Length, unsigned long User)
+@@ -24,12 +25,12 @@
+     }
+ }
+ 
+-inline void GCAudioStreaming::StereoAudioStream::CancelPendingReads()
++XE_STREAM_VIRTUAL_INLINE void GCAudioStreaming::StereoAudioStream::CancelPendingReads()
+ {
+     nlCancelPendingAsyncReads(m_pFile, &_AsyncCancelCB);
+ }
+ 
+-inline unsigned long GCAudioStreaming::StereoAudioStream::GetUpdateReadLength()
++XE_STREAM_VIRTUAL_INLINE unsigned long GCAudioStreaming::StereoAudioStream::GetUpdateReadLength()
+ {
+     unsigned long len = m_Interleave;
+     if (m_StreamPos + len > m_StreamLength)
+@@ -55,7 +56,7 @@
+     READ_CB_INFO::s_AllocPool.DeleteEntry(pCBInfo);
+ }
+ 
+-inline unsigned long GCAudioStreaming::MonoAudioStream::GetUpdateReadLength()
++XE_STREAM_VIRTUAL_INLINE unsigned long GCAudioStreaming::MonoAudioStream::GetUpdateReadLength()
+ {
+     unsigned long streamPos = m_StreamPos;
+     unsigned long length = m_UpdateLen;
+@@ -71,7 +72,7 @@
+     return length;
+ }
+ 
+-inline void GCAudioStreaming::MonoAudioStream::CancelPendingReads()
++XE_STREAM_VIRTUAL_INLINE void GCAudioStreaming::MonoAudioStream::CancelPendingReads()
+ {
+     nlCancelPendingAsyncReads(m_pFile, &_AsyncCancelCB);
+ }

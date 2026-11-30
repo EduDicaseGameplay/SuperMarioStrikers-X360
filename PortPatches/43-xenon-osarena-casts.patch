@@ -1,0 +1,29 @@
+--- a/src/Dolphin/os/OSArena.c
++++ b/src/Dolphin/os/OSArena.c
+@@ -1,3 +1,4 @@
++// PORT(xenon): compiled as C++ here; explicit casts where C converted void* implicitly (same values).
+ #include <dolphin.h>
+ #include <dolphin/os.h>
+ 
+@@ -52,7 +53,7 @@
+     u8* arenaLo;
+ 
+     ptr = OSGetArenaLo();
+-    arenaLo = ptr = (void*)ROUND(ptr, align);
++    arenaLo = (u8*)(ptr = (void*)ROUND(ptr, align));
+     arenaLo += size;
+     arenaLo = (u8*)ROUND(arenaLo, align);
+     OSSetArenaLo(arenaLo);
+@@ -64,10 +65,10 @@
+     void* ptr;
+     u8* arenaHi;
+ 
+-    arenaHi = OSGetArenaHi();
++    arenaHi = (u8*)OSGetArenaHi();
+     arenaHi = (u8*)TRUNC(arenaHi, align);
+     arenaHi -= size;
+-    arenaHi = ptr = (void*)TRUNC(arenaHi, align);
++    arenaHi = (u8*)(ptr = (void*)TRUNC(arenaHi, align));
+     OSSetArenaHi(arenaHi);
+     return ptr;
+ }

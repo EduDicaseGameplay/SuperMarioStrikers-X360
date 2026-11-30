@@ -1,0 +1,14 @@
+--- a/src/NL/nlBundleFile.cpp
++++ b/src/NL/nlBundleFile.cpp
+@@ -196,7 +196,11 @@
+ /**
+  * Offset/Address/Size: 0x9E4 | 0x801E8FB0 | size: 0x50
+  */
++#ifdef TARGET_XENON
++void cbFileReadAsyncCallback(nlFile* file, void* buffer, unsigned int arg, unsigned long bundlePtr) // PORT(xenon): see nlBundleFile.h
++#else
+ static void cbFileReadAsyncCallback(nlFile* file, void* buffer, unsigned int arg, unsigned long bundlePtr)
++#endif
+ {
+     BundleFile* bundleFile = (BundleFile*)bundlePtr;
+     bundleFile->m_pReadCallback(buffer, arg, bundleFile->m_readUserParam);

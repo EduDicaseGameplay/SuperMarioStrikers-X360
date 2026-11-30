@@ -1,0 +1,12 @@
+--- a/src/game/transitions/modeltransition.cpp
++++ b/src/game/transitions/modeltransition.cpp
+@@ -601,6 +601,9 @@
+     m_pPoseAccumulator = new (nlMalloc(sizeof(cPoseAccumulator), 8, false)) cPoseAccumulator(m_pSkeleton, false);
+ 
+     FixupModel();
++#ifdef TARGET_XENON
++    return this; // PORT(xenon): the original falls off the end (callers ignore the result)
++#endif
+ }
+ 
+ void ModeledScreenTransition::CreateInstance(TransitionModelStore& modelInfo)

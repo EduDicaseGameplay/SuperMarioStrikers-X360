@@ -1,0 +1,9 @@
+# Text is stored with LF and checked out with the platform's line endings
+* text=auto
+
+# The patches apply byte for byte to the decompilation, whose files are CRLF: never convert them
+*.patch -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary

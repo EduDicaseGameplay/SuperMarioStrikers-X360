@@ -1,0 +1,28 @@
+--- a/include/dolphin/gx/GXVert.h
++++ b/include/dolphin/gx/GXVert.h
+@@ -25,6 +25,25 @@
+ 
+ #ifdef __MWERKS__
+ extern volatile PPCWGPipe GXWGFifo; /* PORT(xenon): was AT_ADDRESS(GXFIFO_ADDR) */
++#elif defined(TARGET_XENON) && defined(__cplusplus)
++// PORT(xenon): the write-gather pipe is not at 0xCC008000 on the 360. `GXWGFifo.u16 = x` goes into the GX core's
++// FIFO parser instead (Source/xenon/gx/str_gx_glue.cpp), as the Sunshine 360 port's GXPCWGPipe does.
++void xe_gx_pipe8(u8 v);
++void xe_gx_pipe16(u16 v);
++void xe_gx_pipe32(u32 v);
++void xe_gx_pipef32(f32 v);
++struct XeWGPipe
++{
++    struct U8 { void operator=(::u8 v) const { xe_gx_pipe8(v); } } u8;
++    struct S8 { void operator=(::s8 v) const { xe_gx_pipe8((::u8)v); } } s8;
++    struct U16 { void operator=(::u16 v) const { xe_gx_pipe16(v); } } u16;
++    struct S16 { void operator=(::s16 v) const { xe_gx_pipe16((::u16)v); } } s16;
++    struct U32 { void operator=(::u32 v) const { xe_gx_pipe32(v); } } u32;
++    struct S32 { void operator=(::s32 v) const { xe_gx_pipe32((::u32)v); } } s32;
++    struct F32 { void operator=(::f32 v) const { xe_gx_pipef32(v); } } f32;
++};
++extern const XeWGPipe xe_wg_pipe;
++#define GXWGFifo xe_wg_pipe
+ #else
+ #define GXWGFifo (*(volatile PPCWGPipe *)GXFIFO_ADDR)
+ #endif

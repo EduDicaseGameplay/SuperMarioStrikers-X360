@@ -1,0 +1,30 @@
+# Game disc images and anything extracted from them: never in the repository
+*.iso
+*.gcm
+*.rvz
+*.ciso
+*.gcz
+*.wbfs
+*.dol
+*.gci
+GameData/
+
+# Third-party sources cloned for the build, and everything the build makes
+# (Builds/stage holds rebuilt game code and Builds/xex the compiled game)
+Reference/
+Builds/
+*.xex
+*.obj
+*.pdb
+
+# Test runs, logs and recordings
+Tests/run/
+Tests/evidence/
+*.log
+*.mp4
+*.mkv
+*.mov
+
+# Python
+__pycache__/
+*.pyc

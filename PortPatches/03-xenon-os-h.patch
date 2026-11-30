@@ -1,0 +1,24 @@
+--- a/include/dolphin/os.h
++++ b/include/dolphin/os.h
+@@ -58,7 +58,8 @@
+ #define OS_BASE_CACHED   (OS_CACHED_REGION_PREFIX << 16)
+ #define OS_BASE_UNCACHED (OS_UNCACHED_REGION_PREFIX << 16)
+ 
+-#ifdef __MWERKS__
++// PORT(xenon): the extern branch; the other one reads the GameCube low-memory address 0x800000F8 directly.
++#if defined(__MWERKS__) || defined(TARGET_XENON)
+     extern u32 __OSPhysicalMemSize; /* PORT(xenon): was AT_ADDRESS(OS_BASE_CACHED | 0x0028) */
+     extern volatile int __OSTVMode; /* PORT(xenon): was AT_ADDRESS(OS_BASE_CACHED | 0x00CC) */
+     extern OSThreadQueue __OSActiveThreadQueue; /* PORT(xenon): was AT_ADDRESS(OS_BASE_CACHED | 0x00DC) */
+@@ -248,7 +249,11 @@
+ 
+     // unsorted externs
+     extern OSTime __OSGetSystemTime(void);
++#ifdef TARGET_XENON
++    extern int __OSIsGcam; // PORT(xenon): no weak data in the XDK cl
++#else
+     __declspec(weak) extern int __OSIsGcam;
++#endif
+     extern OSExecParams __OSRebootParams;
+     extern OSTime __OSStartTime;
+     extern int __OSInIPL;

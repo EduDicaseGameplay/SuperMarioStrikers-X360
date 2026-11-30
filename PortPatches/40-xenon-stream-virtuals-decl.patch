@@ -1,0 +1,116 @@
+--- a/include/Game/Sys/GCStream.h
++++ b/include/Game/Sys/GCStream.h
+@@ -7,6 +7,15 @@
+ #include "NL/nlFileGC.h"
+ #include "musyx/musyx.h"
+ #include "dolphin/os.h"
++
++#ifdef TARGET_XENON
++// PORT(xenon): only GCStream.cpp includes GCStreamVirtuals.h, but the vtables of the two streams are emitted in other
++// TUs too (CrowdMood, StreamTrack), which need these virtuals out of line. One TU, so no duplicate definition.
++#define XE_STREAM_VIRTUAL_INLINE
++#else
++#define XE_STREAM_VIRTUAL_INLINE inline
++#endif
++
+ 
+ // Declarations needed by the inline (weak) AudioStream methods defined below,
+ // so this header compiles standalone in every includer.
+@@ -335,6 +344,17 @@
+     }
+     void ResetBuffers()
+     {
++#ifdef TARGET_XENON
++        // PORT(xenon): mesmo laco que o cl compilava errado (ver XeFreeBufferRun), por indice.
++        for (unsigned long i = 0; i < m_BufferCount; i++)
++        {
++            AudioStreamBuffer* volatile* slot = (AudioStreamBuffer* volatile*)&m_Buffers[i];
++            if (*slot == NULL)
++                break;
++            *slot = NULL;
++        }
++        return;
++#endif
+         AudioStreamBuffer* buf;
+         AudioStreamBuffer* BufferIndex = NULL;
+ 
+@@ -400,8 +420,39 @@
+         }
+     }
+     inline virtual void WarmReadDone(AudioStreamBuffer* pBuffer);
++#ifdef TARGET_XENON
++    // PORT(xenon): devolve m_Buffers[0..] ate o primeiro vazio, como os lacos originais. O cl do XDK compilava o
++    // laco original errado: depois de gravar m_Buffers[i] = NULL reaproveitava esse NULL como m_Buffers[i+1], e so o
++    // primeiro buffer voltava. Cada stream estereo perdia um; o pool zerava e o console caia na partida
++    // (STR-24, boot49/51, desmontagem de Cool em CrowdMood.obj).
++    void XeFreeBufferRun()
++    {
++        for (unsigned long i = 0; i < m_BufferCount; i++)
++        {
++            AudioStreamBuffer* volatile* slot = (AudioStreamBuffer* volatile*)&m_Buffers[i];
++            AudioStreamBuffer* b = *slot;
++            if (b == NULL)
++                break;
++            m_BuffMgr.FreeBuffer(b);
++            *slot = NULL;
++        }
++    }
++#endif
+     void Cool()
+     {
++#ifdef TARGET_XENON
++        if (m_Flags & (1 << SF_CoolOnStop))
++        {
++            SetFlag(SF_CoolOnStop, false);
++            if (m_State > SS_Initd)
++            {
++                SetFlag(SF_SeriousStop, true);
++                XeFreeBufferRun();
++                m_State = SS_Initd;
++            }
++        }
++        return;
++#endif
+         if (m_Flags & (1 << SF_CoolOnStop))
+         {
+             SetFlag(SF_CoolOnStop, false);
+@@ -462,6 +513,12 @@
+     }
+     void ReleaseBuffers()
+     {
++#ifdef TARGET_XENON
++        // PORT(xenon): ver Cool; o mesmo laco de devolucao, por indice.
++        SetFlag(SF_SeriousStop, true);
++        XeFreeBufferRun();
++        return;
++#endif
+         unsigned long bufferIndex;
+         AudioStreamBuffer* pBuffer = NULL;
+         bufferIndex = 0;
+@@ -586,8 +643,8 @@
+         }
+         nlReadAsync(m_pFile, pData, Length, _WarmReadCB, user);
+     }
+-    inline virtual unsigned long GetUpdateReadLength();
+-    inline virtual void CancelPendingReads();
++    XE_STREAM_VIRTUAL_INLINE virtual unsigned long GetUpdateReadLength();
++    XE_STREAM_VIRTUAL_INLINE virtual void CancelPendingReads();
+     static inline void _AsyncCancelCB(
+         nlFile*, void*, unsigned int, unsigned long uParam,
+         void (*)(nlFile*, void*, unsigned int, unsigned long));
+@@ -670,13 +727,13 @@
+         m_StreamPos += length;
+     }
+     virtual void Warm(bool CoolOnStop);
+-    inline virtual void CancelPendingReads();
++    XE_STREAM_VIRTUAL_INLINE virtual void CancelPendingReads();
+     static inline void _AsyncCancelCB(
+         nlFile*, void* buffer, unsigned int, unsigned long uParam,
+         void (*Callback)(nlFile*, void*, unsigned int, unsigned long));
+     static inline void _InterleavedHdrReadCB(
+         nlFile* pFile, void* pData, unsigned int Length, unsigned long User);
+-    inline virtual unsigned long GetUpdateReadLength();
++    XE_STREAM_VIRTUAL_INLINE virtual unsigned long GetUpdateReadLength();
+     inline virtual bool SafeToPurge();
+     inline virtual void Purge();
+ 

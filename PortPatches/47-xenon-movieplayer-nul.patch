@@ -1,0 +1,14 @@
+--- a/src/Game/SH/SHMoviePlayer.cpp
++++ b/src/Game/SH/SHMoviePlayer.cpp
+@@ -36,7 +36,11 @@
+     mWithSound = false;
+     mLoopMovie = false;
+     mPushWithPop = true;
++#ifdef TARGET_XENON
++    mMovieFilename[0] = 0; // PORT(xenon): nullptr is the real keyword here; the CW macro was 0
++#else
+     mMovieFilename[0] = nullptr;
++#endif
+     if (nlSingleton<GameSceneManager>::s_pInstance)
+     {
+         mGameSceneManager = nlSingleton<GameSceneManager>::s_pInstance;

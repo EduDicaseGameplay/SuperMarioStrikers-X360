@@ -1,0 +1,12 @@
+--- a/src/Game/FE/FEAudio.cpp
++++ b/src/Game/FE/FEAudio.cpp
+@@ -22,7 +22,9 @@
+     /* 0x04 */ unsigned long audioIdentifier;
+ }; // total size: 0x8
+ 
++#ifndef TARGET_XENON // PORT(xenon): the XDK CRT/header already declares this
+ extern "C" void qsort(void*, unsigned long, unsigned long, int (*)(const void*, const void*));
++#endif
+ 
+ typedef nlListSlotPoolHigh<AnimAudioEventLookup> FELookupPool;
+ 

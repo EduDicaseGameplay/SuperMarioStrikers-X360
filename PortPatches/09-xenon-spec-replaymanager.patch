@@ -1,0 +1,43 @@
+--- a/src/Game/ReplayManager.cpp
++++ b/src/Game/ReplayManager.cpp
+@@ -14,14 +14,22 @@
+ extern float g_fFixedUpdateTick;
+ extern bool g_bEnableGamecubePadMonkey;
+ 
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, bool>(const bool& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, int>(const int& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, float>(const float& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, const char*>(const char* const& value);
++#endif
+ 
+ static f32 CANT_COLLIDE = HUGE_VALF;
+ 
+@@ -62,7 +70,7 @@
+ void ReplayManager::Initialize()
+ {
+     mMemory = (u8*)nlVirtualAlloc(0x1C0000, false);
+-    mReplay = new (nlMalloc(0x48, 8, false)) Replay((char*)mMemory, 0x1C0000, 0x8000);
++    mReplay = new (nlMalloc(sizeof(Replay), 8, false)) Replay((char*)mMemory, 0x1C0000, 0x8000); // PORT(xenon): era 0x48; o Replay ganhou mMemory (STR-28)
+     mTime = 0.0f;
+ }
+ 
+@@ -134,7 +142,7 @@
+ void ReplayManager::Flush()
+ {
+     delete mReplay;
+-    mReplay = new (nlMalloc(0x48, 8, false)) Replay((char*)mMemory, 0x1C0000, 0x8000);
++    mReplay = new (nlMalloc(sizeof(Replay), 8, false)) Replay((char*)mMemory, 0x1C0000, 0x8000); // PORT(xenon): era 0x48; o Replay ganhou mMemory (STR-28)
+ 
+     ResetSnapshots();
+ }

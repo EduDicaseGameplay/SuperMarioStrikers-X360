@@ -1,0 +1,45 @@
+# Ligações de link revisadas à mão (Tools/link_fixups.py). Nome = "undecorated" exato do link.log.
+#
+# alias: o código casado declara o mesmo símbolo com outro tipo em arquivos diferentes (bool/unsigned char,
+# class/struct, static/membro, int/enum, void/int). O linker do CodeWarrior não decora o tipo e ligava tudo ao
+# mesmo objeto; o do XDK decora. A ligação reproduz o executável original. Conferido um a um em 2026-11-26.
+
+alias class FuzzyVariant __cdecl Fuzzy::InGoodWindupPosition(class cFielder *)
+alias class cCharacter * g_pCurrentlyUpdatingCharacter
+alias public: int __cdecl GameInfoManager::GetStadium(void)const
+alias public: static class FuzzyVariant __cdecl Fuzzy::GetBestPassTarget(class cPlayer *)
+alias public: static class FuzzyVariant __cdecl Fuzzy::GetStrategicBallCarrier(class cTeam *)
+alias public: static class FuzzyVariant __cdecl Fuzzy::GoodToChipShot(class cFielder *)
+alias public: static class FuzzyVariant __cdecl Fuzzy::GoodToShoot(class cFielder *)
+alias public: static class FuzzyVariant __cdecl Fuzzy::InDanger(class cFielder *)
+alias public: static class FuzzyVariant __cdecl Fuzzy::InDangerDelayed(class cFielder *)
+alias public: static struct glModel * (__cdecl* ParticleSystem::m_LightingCallback)(struct glModel *)
+alias public: static void __cdecl FlickDetection::Update(void)
+alias public: static void __cdecl PhotoFlash::Flash(void)
+alias public: static void __cdecl PhotoFlash::Render(float)
+alias public: virtual unsigned char __cdecl World::HandleObjectCreation(class WorldObjectData *)
+alias unsigned char gSebringLoadPackageToVirtualMemory
+alias unsigned char g_e3_Build
+alias unsigned long ResolvedWhiteTexture
+alias void __cdecl AudioScriptEventMgr::Update(void)
+alias void __cdecl Fuzzy::AbortDefencePlay(class cDecisionEntity *)
+alias void __cdecl Fuzzy::AbortLoosePlay(class cDecisionEntity *)
+alias void __cdecl Fuzzy::AbortOffensivePlay(class cDecisionEntity *)
+alias void __cdecl Fuzzy::DefaultDefencePlay(class cDecisionEntity *)
+alias void __cdecl Fuzzy::DefaultLoosePlay(class cDecisionEntity *)
+alias void __cdecl Fuzzy::DefaultOffensivePlay(class cDecisionEntity *)
+alias void __cdecl nlPrintf(char const *,...)
+
+# stub: não existe no jogo original; só o código morto que o linker do CW descartava faz referência a eles
+# (o port de PC chegou à mesma lista: src/platform/stubs_generated.c). Se algum for chamado, o log diz qual.
+
+stub public: __cdecl SkinnedAnimController::SkinnedAnimController(char const *,class World *)
+stub public: __cdecl TMAnimController::TMAnimController(char const *,class World *)
+stub public: virtual char const * __cdecl StatsGatherer::GetName(void)
+stub public: virtual void __cdecl StatsGatherer::DoFunctionCall(unsigned int)
+stub public: virtual void __cdecl StatsGatherer::Run(float)
+stub public: void __cdecl SkinnedAnimController::CreateGLSkinMesh(struct glModel *)
+stub void __cdecl dSolveLCP(int,float *,float *,float *,float *,int,float *,float *,int *)
+
+# runtime do MSL: o jogo declara dentro de uma função C++ (nome decorado); a definição é C (xe_msl.c)
+alias float * __float_min

@@ -1,0 +1,52 @@
+--- a/src/Dolphin/os/OSAlloc.c
++++ b/src/Dolphin/os/OSAlloc.c
+@@ -1,3 +1,4 @@
++// PORT(xenon): compiled as C++ here; explicit casts where C converted void* implicitly (same values).
+ #include <dolphin.h>
+ #include <dolphin/os.h>
+ 
+@@ -190,7 +191,7 @@
+         hd->free = DLExtract(hd->free, cell);
+     } else {
+         cell->size = size;
+-        newCell = (void*)((u8*)cell + size);
++        newCell = (Cell*)((u8*)cell + size);
+         newCell->size = leftoverSize;
+ #ifdef ENABLE_HEAPDESC
+         newCell->hd = 0;
+@@ -338,7 +339,7 @@
+     ASSERTMSGLINE(579, ((u32)ArenaStart+0x20) <= (u32)ptr && (u32)ptr < (u32)ArenaEnd, "OSFreeToHeap(): invalid pointer.");
+     ASSERTMSGLINE(580, OFFSET(ptr, ALIGNMENT) == 0, "OSFreeToHeap(): invalid pointer.");
+     ASSERTMSGLINE(581, HeapArray[heap].size >= 0, "OSFreeToHeap(): invalid heap handle.");
+-    cell = (void*)((u32)ptr-0x20);
++    cell = (Cell*)((u32)ptr-0x20);
+     hd = &HeapArray[heap];
+     ASSERTMSGLINE(586, cell->hd == hd, "OSFreeToHeap(): invalid pointer.");
+     ASSERTMSGLINE(587, DLLookup(hd->allocated, cell), "OSFreeToHeap(): invalid pointer.");
+@@ -378,7 +379,7 @@
+     ASSERTMSGLINE(649, (u32)arenaStart < (u32)arenaEnd, "OSInitAlloc(): invalid range.");
+     ASSERTMSGLINE(652, maxHeaps <= (((u32)arenaEnd - (u32)arenaStart) / 24U), "OSInitAlloc(): too small range.");
+     arraySize = maxHeaps * sizeof(HeapDesc);
+-    HeapArray = arenaStart;
++    HeapArray = (HeapDesc*)arenaStart;
+     NumHeaps = maxHeaps;
+ 
+     for(i = 0; i < NumHeaps; i++) {
+@@ -429,7 +430,7 @@
+         hd = &HeapArray[heap];
+         if (hd->size < 0) {
+             hd->size = (u32)end - (u32)start;
+-            cell = start;
++            cell = (Cell*)start;
+             cell->prev = 0;
+             cell->next = 0;
+             cell->size = hd->size;
+@@ -572,7 +573,7 @@
+     ASSERTMSGLINE(960, HeapArray, "OSReferentSize(): heap is not initialized.");
+     ASSERTMSGLINE(962, InRange(ptr, ArenaStart+HEADERSIZE, ArenaEnd), "OSReferentSize(): invalid pointer.");
+     ASSERTMSGLINE(963, !OFFSET(ptr, 32), "OSReferentSize(): invalid pointer.");
+-    cell = (void*)((u32)ptr-HEADERSIZE);
++    cell = (Cell*)((u32)ptr-HEADERSIZE);
+     ASSERTMSGLINE(967, cell->hd, "OSReferentSize(): invalid pointer.");
+     ASSERTMSGLINE(969, !(((u32)cell->hd - (u32)HeapArray) % 24), "OSReferentSize(): invalid pointer.");
+     ASSERTMSGLINE(971, ((u32)HeapArray <= (u32)cell->hd) && ((u32)cell->hd < (u32)((u32)HeapArray + (NumHeaps * 0x18))), "OSReferentSize(): invalid pointer.");

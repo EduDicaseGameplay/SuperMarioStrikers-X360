@@ -1,0 +1,106 @@
+--- a/musyx/src/musyx/runtime/hw_pc.c
++++ b/musyx/src/musyx/runtime/hw_pc.c
+@@ -4,7 +4,17 @@
+ // TODO: Use macros to alias platform specific calls, or ifdef for each?
+ 
+ #if MUSY_TARGET == MUSY_TARGET_PC
+-#ifdef _WIN32
++#if defined(TARGET_XENON)
++/* PORT(xenon): MusyX runs on the game thread, its audio tick as an interrupt (xe_irq_run): the critical
++   sections are the console's, interrupts off and back on, as hw_dolphin.c does (the code commented out below). */
++int OSDisableInterrupts(void);
++int OSRestoreInterrupts(int level);
++/* PORT(xenon): nesting counts and saved states are per thread. MusyX runs on the game thread and, for its audio
++   tick, on the interrupt thread, at the same time on the 360's cores; the GameCube had one core. Shared globals let
++   the interrupt thread's saved state ("off") be restored on the game thread, which then kept interrupts off for
++   good and froze waiting for a disc read (STR-27: console 0.0.9 at 248 s; Xenia with STR_IRQ_STRESS=1 in 2 s). */
++static __declspec(thread) int s_xeCritLevel = 0, s_xeCritState = 0;
++#elif defined(_WIN32)
+ #include <windows.h>
+ #else
+ #include <pthread.h>
+@@ -14,8 +24,13 @@
+ #include "musyx/sal.h"
+ #include <string.h>
+ 
++#if defined(TARGET_XENON)
++static __declspec(thread) u32 oldState = 0;   /* PORT(xenon): per thread, see above */
++static __declspec(thread) u16 hwIrqLevel = 0;
++#else
+ static volatile u32 oldState = 0;
+ static volatile u16 hwIrqLevel = 0;
++#endif
+ static volatile u32 salDspInitIsDone = 0;
+ static volatile u64 salLastTick = 0;
+ static volatile u32 salLogicActive = 0;
+@@ -27,7 +42,8 @@
+ 
+ #define DMA_BUFFER_LEN 0x280
+ 
+-#ifdef _WIN32
++#if defined(TARGET_XENON)
++#elif defined(_WIN32)
+ HANDLE globalMutex;
+ HANDLE globalInterrupt;
+ #else
+@@ -173,9 +189,13 @@
+ u32 salGetStartDelay() { return 0; }
+ 
+ void hwInitIrq() {
++#if defined(TARGET_XENON)
++  oldState = OSDisableInterrupts();
++#endif
+   // oldState = OSDisableInterrupts();
+   hwIrqLevel = 1;
+-#ifdef _WIN32
++#if defined(TARGET_XENON)
++#elif defined(_WIN32)
+   globalMutex = CreateMutex(NULL, FALSE, NULL);
+ #elif defined(__linux__) && !defined(__ANDROID__)
+   pthread_mutexattr_t attr;
+@@ -191,18 +211,32 @@
+ 
+ void hwEnableIrq() {
+   if (--hwIrqLevel == 0) {
++#if defined(TARGET_XENON)
++    OSRestoreInterrupts(oldState);
++#endif
+     // OSRestoreInterrupts(oldState);
+   }
+ }
+ 
+ void hwDisableIrq() {
++#if defined(TARGET_XENON)
++  /* PORT(xenon): interrupts off first, then count, as hwIRQEnterCritical does; a nested call gets "already off". */
++  int prev = OSDisableInterrupts();
++  if ((hwIrqLevel++) == 0)
++    oldState = prev;
++#else
+   if ((hwIrqLevel++) == 0) {
+     // oldState = OSDisableInterrupts();
+   }
++#endif
+ }
+ 
+ void hwIRQEnterCritical() {
+-#ifdef _WIN32
++#if defined(TARGET_XENON)
++  int prev = OSDisableInterrupts();
++  if (s_xeCritLevel++ == 0)
++    s_xeCritState = prev;
++#elif defined(_WIN32)
+   DWORD waitResult = WaitForSingleObject(globalMutex, INFINITE);
+ #else
+   pthread_mutex_lock(&globalMutex);
+@@ -210,7 +244,10 @@
+ }
+ 
+ void hwIRQLeaveCritical() {
+-#ifdef _WIN32
++#if defined(TARGET_XENON)
++  if (--s_xeCritLevel == 0)
++    OSRestoreInterrupts(s_xeCritState);
++#elif defined(_WIN32)
+   ReleaseMutex(globalMutex);
+ #else
+   pthread_mutex_unlock(&globalMutex);

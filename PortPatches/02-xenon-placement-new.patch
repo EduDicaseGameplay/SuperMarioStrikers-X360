@@ -1,0 +1,20 @@
+--- a/include/NL/nlMemory.h
++++ b/include/NL/nlMemory.h
+@@ -14,6 +14,9 @@
+     return KB(KB(size));
+ }
+ 
++#ifdef TARGET_XENON
++#include <new> // PORT(xenon): the XDK CRT placement new (operator new needs size_t)
++#else
+ inline void* operator new(size_t, void* p)
+ {
+     return p;
+@@ -23,6 +26,7 @@
+ {
+     return p;
+ }
++#endif
+ 
+ /*
+ this code snippets are from Cuyler / discord commuity - no yet integrating it, as I would need to refactors different

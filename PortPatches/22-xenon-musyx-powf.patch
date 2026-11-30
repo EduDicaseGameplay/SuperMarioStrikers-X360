@@ -1,0 +1,12 @@
+--- a/musyx/src/musyx/runtime/synth_adsr.c
++++ b/musyx/src/musyx/runtime/synth_adsr.c
+@@ -4,7 +4,9 @@
+ 
+ #include <float.h>
+ 
++#ifndef TARGET_XENON // PORT(xenon): the XDK CRT/header already declares this
+ extern float powf(float, float);
++#endif
+ 
+ static u32 adsrGetIndex(ADSR_VARS* adsr) {
+   s32 i = 193 - ((adsr->currentIndex + 0x8000) >> 16);

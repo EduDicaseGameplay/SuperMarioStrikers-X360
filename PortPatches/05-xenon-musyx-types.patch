@@ -1,0 +1,19 @@
+--- a/musyx/include/musyx/musyx.h
++++ b/musyx/include/musyx/musyx.h
+@@ -18,6 +18,16 @@
+ typedef unsigned short u16;
+ typedef signed long s32;
+ typedef unsigned long u32;
++typedef unsigned long long u64;
++#elif MUSY_TARGET == MUSY_TARGET_PC && defined(TARGET_XENON)
++/* PORT(xenon): same spellings as include/types.h (long, not int), so game and MusyX headers agree. */
++typedef signed char s8;
++typedef unsigned char u8;
++typedef signed short s16;
++typedef unsigned short u16;
++typedef signed long s32;
++typedef unsigned long u32;
++typedef signed long long s64;
+ typedef unsigned long long u64;
+ #elif MUSY_TARGET == MUSY_TARGET_PC
+ #include <stdint.h>

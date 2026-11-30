@@ -1,0 +1,16 @@
+--- a/musyx/src/musyx/runtime/hw_dspctrl.c
++++ b/musyx/src/musyx/runtime/hw_dspctrl.c
+@@ -390,6 +390,13 @@
+       DCFlushRange(dspSurround, 160 * sizeof(long));
+ #endif
+       if ((dspVoice = salMalloc(salNumVoices * sizeof(DSPvoice)))) {
++#ifdef TARGET_XENON
++        /* PORT(xenon): studio e flags so sao gravados no hwStart, mas o streamHandle chama hwSetVolume antes
++           (SetHWMix), que le dspStudio[studio]. Com lixo no heap (studio 205 no boot32) a leitura passa 38 KB do
++           fim de dspStudio[8]: no GameCube lia lixo sem falhar; no 360 cai em pagina nao mapeada e a thread de
++           interrupcoes trava. Zerar o bloco da studio 0 ate o hwStart. */
++        memset(dspVoice, 0, salNumVoices * sizeof(DSPvoice));
++#endif
+         MUSY_DEBUG("Allocated HW voice array.\n\n");
+         if ((dspITDBuffer = SAL_MALLOC(salNumVoices * 64))) {
+           MUSY_DEBUG("Allocated ITD buffers for voice array.\n\n");

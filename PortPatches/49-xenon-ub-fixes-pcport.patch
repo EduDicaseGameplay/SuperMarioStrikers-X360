@@ -1,0 +1,64 @@
+--- a/include/NL/nlstring_tmpl.h
++++ b/include/NL/nlstring_tmpl.h
+@@ -26,6 +26,16 @@
+     CharT* p;
+     unsigned long c;
+     unsigned long n;
++#ifdef TARGET_XENON
++    /* PORT (Xbox 360), como o port de PC: no GameCube str2 NULL lia o endereco 0 de MEM1 e dava ""; aqui o
++     * endereco 0 nao e mapeado. */
++    if (str2 == NULL)
++    {
++        if (len)
++            str1[0] = (CharT)0;
++        return str1;
++    }
++#endif
+     n = len;
+     p = str1;
+     goto test;
+--- a/include/NL/nlAVLTree.h
++++ b/include/NL/nlAVLTree.h
+@@ -208,7 +208,11 @@
+ inline ValueType* AVLTreeBase<KeyType, ValueType, AllocatorType, CompareType>::FindGet(
+     const KeyType& key) const
+ {
++#ifdef TARGET_XENON
++    ValueType* foundValue = NULL; /* PORT (Xbox 360), como o port de PC: sem a chave, devolvia o lixo do registrador */
++#else
+     ValueType* foundValue;
++#endif
+     AVLTreeEntry<KeyType, ValueType>* node = m_Root;
+ 
+     while (node != nullptr)
+--- a/src/NL/nlFont.cpp
++++ b/src/NL/nlFont.cpp
+@@ -353,8 +353,13 @@
+     unsigned long page;
+     for (page = 0; page < m_PageCount; page++)
+     {
++#ifdef TARGET_XENON
++        /* PORT (Xbox 360), como o port de PC: o buffer era o proprio argumento %s (indefinido fora do MSL). */
++        nlSNPrintf(sHashFontName, 0x109, "%s_%d", szFontName, page + 1);
++#else
+         nlStrNCpy(sHashFontName, szFontName, 0x109);
+         nlSNPrintf(sHashFontName, 0x109, "%s_%d", sHashFontName, page + 1);
++#endif
+         m_TextureHandles[page] = nlStringHash(sHashFontName);
+ 
+         if (m_TextureType == SplitFX)
+--- a/src/Game/AI/AiUtil.cpp
++++ b/src/Game/AI/AiUtil.cpp
+@@ -226,7 +226,12 @@
+         return;
+     }
+ 
++#ifdef TARGET_XENON
++    /* PORT (Xbox 360), como o port de PC: SolveQuadratic nao escreve t[1] quando ha uma raiz so; ler lixo da pilha. */
++    for (int i = 0; i < numRoots; i++)
++#else
+     for (int i = 0; i < 2; i++)
++#endif
+     {
+         f32 root = t[i];
+         if (root > 0.0f)

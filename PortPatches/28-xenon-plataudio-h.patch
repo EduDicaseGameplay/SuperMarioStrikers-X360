@@ -1,0 +1,14 @@
+--- a/include/NL/plat/plataudio.h
++++ b/include/NL/plat/plataudio.h
+@@ -36,7 +36,11 @@
+ 
+ void PrintSoundStackInfo();
+ void musyXFree(void* addr);
++#ifdef TARGET_XENON
++void* musyXAlloc(size_t size); // PORT(xenon): SND_HOOKS::malloc takes size_t
++#else
+ void* musyXAlloc(u32 size);
++#endif
+ 
+ struct AudioFileData;
+ class nlFile;

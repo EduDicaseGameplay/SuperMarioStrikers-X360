@@ -1,0 +1,15 @@
+--- a/include/NL/nlBundleFile.h
++++ b/include/NL/nlBundleFile.h
+@@ -22,7 +22,12 @@
+     /* 0x08 */ u32 m_length;
+ } BundleFileDirectoryEntry, *BundleFileDirectoryEntryPtr;
+ 
++#ifdef TARGET_XENON
++// PORT(xenon): referenced from inline methods in other TUs; a static here is "declared but not defined" there.
++void cbFileReadAsyncCallback(nlFile* file, void* buffer, unsigned int arg, unsigned long bundlePtr);
++#else
+ static void cbFileReadAsyncCallback(nlFile* file, void* buffer, unsigned int arg, unsigned long bundlePtr);
++#endif
+ 
+ class BundleFile
+ {

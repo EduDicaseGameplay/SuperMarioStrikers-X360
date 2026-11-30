@@ -1,0 +1,12 @@
+--- a/src/NL/nlTextEscape.cpp
++++ b/src/NL/nlTextEscape.cpp
+@@ -2,7 +2,9 @@
+ 
+ #include "NL/nlAlgorithm.h"
+ 
++#ifndef TARGET_XENON // PORT(xenon): the XDK CRT/header already declares this
+ extern "C" unsigned long wcstoul(const unsigned short* str, unsigned short** end, int base);
++#endif
+ 
+ const unsigned long nlEscapeSequence::ESCAPE_DEFN[ESC_COUNT] = {
+     0x00000000,

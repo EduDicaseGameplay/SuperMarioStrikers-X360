@@ -1,0 +1,16 @@
+--- a/include/Game/AI/Scripts/ScriptCaching.h
++++ b/include/Game/AI/Scripts/ScriptCaching.h
+@@ -9,9 +9,10 @@
+ extern unsigned char g_bScriptQuestionCachingOn;
+ extern unsigned char g_bScriptQuestionCachingUseSTD;
+ 
+-typedef std::pair<const unsigned long, FuzzyVariant> ScriptCachePair;
+-typedef std::map<unsigned long, FuzzyVariant, std::less<unsigned long>, std::allocator<ScriptCachePair> > ScriptCacheMap;
+-typedef std::__tree<ScriptCachePair, ScriptCacheMap::value_compare, std::allocator<ScriptCachePair> > ScriptCacheTree;
++// PORT(xenon): XE_MSL_NS is std on the console build and msl on Xenon (see msl_tree.h)
++typedef XE_MSL_NS::pair<const unsigned long, FuzzyVariant> ScriptCachePair;
++typedef XE_MSL_NS::map<unsigned long, FuzzyVariant, XE_MSL_NS::less<unsigned long>, XE_MSL_NS::allocator<ScriptCachePair> > ScriptCacheMap;
++typedef XE_MSL_NS::__tree<ScriptCachePair, ScriptCacheMap::value_compare, XE_MSL_NS::allocator<ScriptCachePair> > ScriptCacheTree;
+ 
+ class ScriptQuestionCache : public nlSingleton<ScriptQuestionCache>
+ {

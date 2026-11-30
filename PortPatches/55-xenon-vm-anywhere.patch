@@ -1,0 +1,27 @@
+--- a/src/NL/nlMemory.cpp
++++ b/src/NL/nlMemory.cpp
+@@ -112,6 +112,9 @@
+ /**
+  * Offset/Address/Size: 0x25C | 0x801D2140 | size: 0x1B8
+  */
++#ifdef TARGET_XENON
++extern "C" unsigned xe_vm_base(void); // PORT(xenon): Source/xenon/platform/xe_vm.cpp
++#endif
+ void nlInitMemory()
+ {
+     if (s_MemoryInitialized == 0)
+@@ -144,7 +147,14 @@
+         }
+ 
+         StandardAllocator.Initialize(ptr, heapSize - 0x40000);
++#ifdef TARGET_XENON
++        {
++            // PORT(xenon): a memoria virtual fica onde o 360 a reservou (VMAlloc, xe_vm.cpp), nao em 0x7E000000.
++            VirtualAllocator.Initialize((void*)xe_vm_base(), 0x900000);
++        }
++#else
+         VirtualAllocator.Initialize((void*)0x7E000000, 0x900000);
++#endif
+         OSReport("After nlInitMemory\n");
+         OSReport("Free Memory: %u\n", StandardAllocator.TotalFreeMemory());
+         OSReport("Largest Free Block: %u\n", StandardAllocator.LargestFreeBlock());

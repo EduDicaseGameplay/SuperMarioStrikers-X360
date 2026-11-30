@@ -1,0 +1,24 @@
+--- a/include/Game/FE/feCaptainComponent.h
++++ b/include/Game/FE/feCaptainComponent.h
+@@ -225,7 +225,7 @@
+         break;
+ 
+     case PHASE_CHOOSING_SIDEKICK:
+-        ISidekickGridComponent* sidekickgrid2 = mParent->mSidekickGridComponents[mHomeAway];
++        ISidekickGridComponent* sidekickgrid2; sidekickgrid2 = mParent->mSidekickGridComponents[mHomeAway];
+ 
+         sidekickgrid2->mParentComponent->SetActiveSlide("OUT");
+         sidekickgrid2->mParentComponent->Update(0.0f);
+@@ -485,9 +485,9 @@
+             captaingridmenu->SetItemActive(mParent->mCaptainGridComponents[mHomeAway ^ 1]->mMapMenu->GetSelectedItem(), false);
+         }
+ 
+-        FEMapMenu* captaingridmenu = captaingrid->mMapMenu;
+-        int firstcaptain = captaingridmenu->GetSelectedItem();
+-        int rowfirstcaptain = firstcaptain;
++        FEMapMenu* captaingridmenu; captaingridmenu = captaingrid->mMapMenu;
++        int firstcaptain; firstcaptain = captaingridmenu->GetSelectedItem();
++        int rowfirstcaptain; rowfirstcaptain = firstcaptain;
+ 
+         while (!captaingridmenu->IsSelectedItemActive())
+         {

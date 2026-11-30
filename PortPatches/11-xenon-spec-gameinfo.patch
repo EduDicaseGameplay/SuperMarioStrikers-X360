@@ -1,0 +1,41 @@
+--- a/src/Game/GameInfo.cpp
++++ b/src/Game/GameInfo.cpp
+@@ -10,22 +10,38 @@
+ #include "Game/World/WorldLoader.h"
+ #include "Game/main.h"
+ 
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, bool>(const bool& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, int>(const int& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, float>(const float& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ bool LexicalCast<bool, const char*>(const char* const& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ int LexicalCast<int, bool>(const bool& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ int LexicalCast<int, int>(const int& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ int LexicalCast<int, float>(const float& value);
++#endif
++#ifndef TARGET_XENON // PORT(xenon): only there to match the CW binary
+ template <>
+ int LexicalCast<int, const char*>(const char* const& value);
++#endif
+ template <>
+ BasicString<char, Detail::TempStringAllocator>
+ LexicalCast<BasicString<char, Detail::TempStringAllocator>, bool>(const bool& value);

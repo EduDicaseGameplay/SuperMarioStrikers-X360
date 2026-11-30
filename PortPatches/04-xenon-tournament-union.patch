@@ -1,0 +1,39 @@
+--- a/include/Game/DB/CustomTournament.h
++++ b/include/Game/DB/CustomTournament.h
+@@ -24,6 +24,28 @@
+     void SerializeData(void* buffer) const;
+     void DeserializeData(void* buffer);
+ 
++#ifdef TARGET_XENON
++    // PORT(xenon): VS2010 cl rejects union members with constructors (C++98). Same names and sizes as
++    // bytes; the .cpp only placement-news into &m_dataSpace.<name>.
++    union
++    {
++        double alignment;
++        unsigned char cup31[sizeof(Cup<3, 3>)];
++        unsigned char cup41[sizeof(Cup<4, 3>)];
++        unsigned char cup51[sizeof(Cup<5, 5>)];
++        unsigned char cup61[sizeof(Cup<6, 5>)];
++        unsigned char cup71[sizeof(Cup<7, 7>)];
++        unsigned char cup81[sizeof(Cup<8, 7>)];
++        unsigned char cup32[sizeof(Cup<3, 6>)];
++        unsigned char cup42[sizeof(Cup<4, 6>)];
++        unsigned char cup52[sizeof(Cup<5, 10>)];
++        unsigned char cup62[sizeof(Cup<6, 10>)];
++        unsigned char cup72[sizeof(Cup<7, 14>)];
++        unsigned char cup82[sizeof(Cup<8, 14>)];
++        unsigned char knockout4[sizeof(Knockout<4>)];
++        unsigned char knockout8[sizeof(Knockout<8>)];
++    } m_dataSpace;
++#else
+     union
+     {
+         Cup<3, 3> cup31;                         // size 0x144
+@@ -41,6 +63,7 @@
+         Knockout<4> knockout4;                   // size 0x184
+         Knockout<8> knockout8;                   // size 0x304
+     } m_dataSpace;                               // offset 0x0, size 0x930
++#endif
+     /* 0x930 */ unsigned long m_fenceBoundary;   // offset 0x930, size 0x4
+     /* 0x934 */ BaseCup* m_cup;                  // offset 0x934, size 0x4
+     /* 0x938 */ eTournamentMode m_tournMode;     // offset 0x938, size 0x4

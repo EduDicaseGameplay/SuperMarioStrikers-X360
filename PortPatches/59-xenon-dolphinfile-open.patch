@@ -1,0 +1,37 @@
+--- a/include/NL/nlFileGC.h
++++ b/include/NL/nlFileGC.h
+@@ -5,6 +5,9 @@
+ #include "NL/nlFunction.h"
+ #include "NL/nlArrayAllocator.h"
+ #include "dolphin/dvd.h"
++#ifdef TARGET_XENON
++#include "dolphin/os.h" // PORT(xenon): OSReport no DolphinFile::Open
++#endif
+ #include "FILE_POS.h"
+ 
+ enum GCFileSystem
+@@ -197,12 +200,24 @@
+             return NULL;
+         }
+ 
++#ifdef TARGET_XENON
++        // PORT(xenon): o original gira para sempre quando os 32 DolphinFile do alocador acabam (o "while" abaixo) e o
++        // jogo congela sem aviso (STR-28). Aqui o arquivo nao abre, fica registrado no log e quem chamou trata o NULL.
++        void* mem = s_pAllocator->Allocate();
++        if (mem == NULL)
++        {
++            OSReport("[file] nenhum dos 32 arquivos do jogo livre; %s nao abriu\n", FileName);
++            return NULL;
++        }
++        return ::new (mem) DolphinFile(FileEntrynum);
++#else
+         GCFile* pFile = new DolphinFile(FileEntrynum);
+         while (pFile == NULL)
+         {
+         }
+ 
+         return pFile;
++#endif
+     }
+ 
+     static nlArrayAllocator<DolphinFile>* s_pAllocator;

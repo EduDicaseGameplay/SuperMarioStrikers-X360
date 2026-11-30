@@ -1,0 +1,58 @@
+--- a/src/Game/Physics.cpp
++++ b/src/Game/Physics.cpp
+@@ -38,9 +38,19 @@
+ 
+ extern "C"
+ {
++#ifdef TARGET_XENON
++    // PORT(xenon): ODE declares these with size_t (unsigned int in the XDK CRT)
++    typedef void* dAllocFunction(size_t);
++    typedef void* dReallocFunction(void*, size_t, size_t);
++#else
+     typedef void* dAllocFunction(unsigned long);
+     typedef void* dReallocFunction(void*, unsigned long, unsigned long);
++#endif
++#ifdef TARGET_XENON
++    typedef void dFreeFunction(void*, size_t);
++#else
+     typedef void dFreeFunction(void*, unsigned long);
++#endif
+ 
+     void dSetAllocHandler(dAllocFunction* fn);
+     void dSetReallocHandler(dReallocFunction* fn);
+@@ -59,7 +69,11 @@
+ /**
+  * Offset/Address/Size: 0xA78 | 0x80133588 | size: 0x28
+  */
++#ifdef TARGET_XENON
++void* ODEAlloc(size_t size)
++#else
+ void* ODEAlloc(unsigned long size)
++#endif
+ {
+     return nlMalloc(size, 8, false);
+ }
+@@ -67,7 +81,11 @@
+ /**
+  * Offset/Address/Size: 0xA08 | 0x80133518 | size: 0x70
+  */
++#ifdef TARGET_XENON
++void* ODERealloc(void* oldPtr, size_t oldSize, size_t newSize)
++#else
+ void* ODERealloc(void* oldPtr, unsigned long oldSize, unsigned long newSize)
++#endif
+ {
+     void* newPtr = nlMalloc(newSize, 8, false);
+     if (oldSize != 0)
+@@ -81,7 +99,11 @@
+ /**
+  * Offset/Address/Size: 0x9E8 | 0x801334F8 | size: 0x20
+  */
++#ifdef TARGET_XENON
++void ODEFree(void* ptr, size_t size)
++#else
+ void ODEFree(void* ptr, unsigned long size)
++#endif
+ {
+     nlFree(ptr);
+ }

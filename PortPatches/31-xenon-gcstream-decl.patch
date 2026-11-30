@@ -1,0 +1,114 @@
+--- a/src/Game/Sys/GCStream.cpp
++++ b/src/Game/Sys/GCStream.cpp
+@@ -40,7 +40,9 @@
+     void sndStreamARAMUpdate(unsigned long stid, unsigned long off1, unsigned long len1, unsigned long off2, unsigned long len2);
+     void sndStreamFrq(unsigned long stid, unsigned long frq);
+     void sndStreamADPCMParameter(unsigned long stid, SND_ADPCMSTREAM_INFO* adpcmInfo);
++#ifndef TARGET_XENON // PORT(xenon): musyx.h declares it with size_t user
+     unsigned long sndStreamAllocEx(unsigned char prio, void* buffer, unsigned long samples, unsigned long frq, unsigned char vol, unsigned char pan, unsigned char span, unsigned char auxa, unsigned char auxb, unsigned char studio, unsigned long flags, unsigned long (*updateFunction)(void*, unsigned long, void*, unsigned long, unsigned long), unsigned long user, SND_ADPCMSTREAM_INFO* adpcmInfo);
++#endif
+ }
+ 
+ namespace GCAudioStreaming
+@@ -81,6 +83,13 @@
+ void GCAudioStreaming::AudioStream::_HdrReadCB(nlFile* pFile, void* pData, unsigned int Length, unsigned long User)
+ {
+     READ_CB_INFO* pCBInfo = (READ_CB_INFO*)User;
++#ifdef TARGET_XENON
++    if (pCBInfo == NULL) // PORT(xenon): pool de leituras vazio quando a leitura foi pedida (console, STR-24)
++    {
++        OSReport("[stream] cabecalho lido sem READ_CB_INFO (pool vazio): ignorado\n");
++        return;
++    }
++#endif
+ 
+     bool serious;
+     if (pCBInfo->pStream->m_Flags & (1 << SF_SeriousStop))
+@@ -141,6 +150,13 @@
+ void GCAudioStreaming::AudioStream::_WarmReadCB(nlFile* pFile, void* pData, unsigned int Length, unsigned long User)
+ {
+     READ_CB_INFO* pCBInfo = (READ_CB_INFO*)User;
++#ifdef TARGET_XENON
++    if (pCBInfo == NULL) // PORT(xenon): ver _HdrReadCB
++    {
++        OSReport("[stream] leitura inicial sem READ_CB_INFO (pool vazio): ignorada\n");
++        return;
++    }
++#endif
+     AudioStream* pStream = pCBInfo->pStream;
+ 
+     bool serious;
+@@ -195,6 +211,13 @@
+ void GCAudioStreaming::AudioStream::_UpdateReadCB(nlFile* pFile, void* pData, unsigned int Length, unsigned long User)
+ {
+     READ_CB_INFO* pCBInfo = (READ_CB_INFO*)User;
++#ifdef TARGET_XENON
++    if (pCBInfo == NULL) // PORT(xenon): ver _HdrReadCB
++    {
++        OSReport("[stream] leitura de atualizacao sem READ_CB_INFO (pool vazio): ignorada\n");
++        return;
++    }
++#endif
+     AudioStream* pStream = pCBInfo->pStream;
+ 
+     bool serious;
+@@ -264,6 +287,14 @@
+     SetFlag(SF_CoolOnStop, CoolOnStop);
+ 
+     AllocBuffer();
++#ifdef TARGET_XENON
++    if (m_Buffers[0] == NULL) // PORT(xenon): sem buffer livre (console, STR-24)
++    {
++        OSReport("[stream] mono sem buffer livre: stream nao toca\n");
++        m_State = SS_Initd;
++        return;
++    }
++#endif
+ 
+     m_UpdateLen = m_Buffers[0]->m_BufferSize >> 1;
+     m_StreamLength = (unsigned long)-1;
+@@ -434,6 +465,11 @@
+ inline void GCAudioStreaming::StereoAudioStream::ReadHeader(
+     unsigned long buffer)
+ {
++#ifdef TARGET_XENON
++    // PORT(xenon), como o port de PC: a posicao do arquivo nao e confiavel aqui (ReadHeader roda no callback do
++    // cabecalho intercalado, depois de outras leituras do mesmo arquivo; no HD do console elas ja andaram).
++    nlSeek(m_pFile, sizeof(INTERLEAVED_ADPCM_HEADER) + buffer * sizeof(sDSPADPCM), 0);
++#endif
+     void* pADPCMHdr = m_BuffMgr.GetADPCMHdr();
+     bool enabled = OSDisableInterrupts();
+     READ_CB_INFO* pCBInfo = READ_CB_INFO::s_AllocPool.Allocate();
+@@ -466,6 +502,20 @@
+ 
+     pBuf = m_BuffMgr.GetFreeBuffer(this);
+     m_Buffers[1] = pBuf;
++#ifdef TARGET_XENON
++    if (m_Buffers[0] == NULL || m_Buffers[1] == NULL) // PORT(xenon): sem buffer livre (console, STR-24)
++    {
++        OSReport("[stream] estereo sem buffer livre (%p %p): stream nao toca\n", m_Buffers[0], m_Buffers[1]);
++        if (m_Buffers[0] != NULL)
++            m_BuffMgr.FreeBuffer(m_Buffers[0]);
++        if (m_Buffers[1] != NULL)
++            m_BuffMgr.FreeBuffer(m_Buffers[1]);
++        m_Buffers[0] = NULL;
++        m_Buffers[1] = NULL;
++        m_State = SS_Initd;
++        return;
++    }
++#endif
+ 
+     {
+         AudioStreamBuffer* pBuf0 = m_Buffers[0];
+@@ -769,7 +819,11 @@
+             0,
+             0,
+             0x30001,
++#ifdef TARGET_XENON // PORT(xenon): musyx.h types the user word as size_t; same 32-bit register on Xenon
++            (u32 (*)(void*, u32, void*, u32, size_t))AudioStreamBuffer::_UpdateHandler,
++#else
+             AudioStreamBuffer::_UpdateHandler,
++#endif
+             (unsigned long)&m_Buffers[buffer],
+             NULL);
+ 

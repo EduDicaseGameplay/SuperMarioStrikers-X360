@@ -1,0 +1,15 @@
+--- a/include/Game/RenderSnapshot.h
++++ b/include/Game/RenderSnapshot.h
+@@ -167,10 +167,12 @@
+     mValid = true;
+ }
+ 
++#ifndef TARGET_XENON // PORT(xenon): no such specialization exists; the .cpp instantiates the generic body
+ template <>
+ void RenderSnapshot::Replay<SaveFrame>(SaveFrame&);
+ 
+ template <>
+ void RenderSnapshot::Replay<LoadFrame>(LoadFrame&);
++#endif
+ 
+ #endif // _RENDERSNAPSHOT_H_

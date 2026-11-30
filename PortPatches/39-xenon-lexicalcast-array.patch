@@ -1,0 +1,22 @@
+--- a/include/NL/nlLexicalCast.h
++++ b/include/NL/nlLexicalCast.h
+@@ -14,6 +14,19 @@
+ {
+     static To Do(const From& f);
+ };
++#ifdef TARGET_XENON
++// PORT(xenon): with a char/unsigned short array argument the cl deduces From = const C[N], where the CW used the
++// pointer specialization; this forwards the array to it (same conversion, no new behaviour).
++template <typename To, typename C, unsigned int N>
++struct LexicalCastImpl<To, const C[N]>
++{
++    static To Do(const C (&f)[N])
++    {
++        const C* p = f;
++        return LexicalCastImpl<To, const C*>::Do(p);
++    }
++};
++#endif
+ } // namespace Detail
+ 
+ template <typename To, typename From>

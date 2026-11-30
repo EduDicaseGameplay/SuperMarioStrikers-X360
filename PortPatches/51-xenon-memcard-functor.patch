@@ -1,0 +1,35 @@
+--- a/include/Game/Sys/gcmemcard.h
++++ b/include/Game/Sys/gcmemcard.h
+@@ -91,12 +91,18 @@
+ 
+         MCMemberFunctor(T* obj, const MemberCB& cb)
+         {
++#ifdef TARGET_XENON
++            typedef char xe_functor_fits[(sizeof(MCMemberFunctor) <= sizeof(((MemCardFunctor*)0)->m_FunctorMem)) ? 1 : -1];
++#endif
+             m_cb = cb;
+             m_pObject = obj;
+         }
+         MCMemberFunctor(T* obj, const MemberCB& cb, void* pData)
+             : MCInternalFunctorBase(pData)
+         {
++#ifdef TARGET_XENON
++            typedef char xe_functor_fits[(sizeof(MCMemberFunctor) <= sizeof(((MemCardFunctor*)0)->m_FunctorMem)) ? 1 : -1];
++#endif
+             m_cb = cb;
+             m_pObject = obj;
+         }
+@@ -111,7 +117,13 @@
+         /* 0x14 */ T* m_pObject;
+     };
+ 
++#ifdef TARGET_XENON
++    /* PORT (Xbox 360), como o port de PC: 24 no CW (ponteiro-para-membro de 12 bytes); no MSVC o ponteiro-para-membro
++     * pode ter 16, e o functor (vptr + m_pData + m_cb + m_pObject) passaria de 24. Os construtores conferem o tamanho. */
++    /* 0x00 */ mutable unsigned char m_FunctorMem[64];
++#else
+     /* 0x00 */ mutable unsigned char m_FunctorMem[24];
++#endif
+ }; // total size: 0x18
+ 
+ inline MemCardFunctor::MemCardFunctor()

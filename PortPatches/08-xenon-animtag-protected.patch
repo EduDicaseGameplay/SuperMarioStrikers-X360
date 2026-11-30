@@ -1,0 +1,16 @@
+--- a/include/Game/Triggers/AnimTagScript.h
++++ b/include/Game/Triggers/AnimTagScript.h
+@@ -20,7 +20,13 @@
+     /* 0x4 */ AnimTagInfo ScriptInfo;
+ }; // total size: 0xC
+ 
++#ifdef TARGET_XENON
++// PORT(xenon): the CW let SebringAnimTagScriptInterpreter (a grandchild) reach InterpreterCore members
++// through private inheritance; standard C++ needs protected. Layout is the same.
++class AnimTagScriptInterpreter : protected InterpreterCore
++#else
+ class AnimTagScriptInterpreter : private InterpreterCore
++#endif
+ {
+ public:
+     AnimTagScriptInterpreter(unsigned int stackSize)

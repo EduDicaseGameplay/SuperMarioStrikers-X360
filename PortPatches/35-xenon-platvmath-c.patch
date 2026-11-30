@@ -1,0 +1,59 @@
+--- a/src/NL/plat/platvmath.cpp
++++ b/src/NL/plat/platvmath.cpp
+@@ -69,6 +69,20 @@
+ /**
+  * Offset/Address/Size: 0x4F4 | 0x801C4070 | size: 0x54
+  */
++#ifdef TARGET_XENON
++// PORT(xenon): C for the Gekko paired-single block below. Row vector times matrix, translation row added;
++// every input is read before the result is written, as the asm does (result may alias pos).
++void nlMultPosVectorMatrix(nlVector3& result, const nlVector3& pos, const nlMatrix4& m)
++{
++    const float x = pos.x, y = pos.y, z = pos.z;
++    const float rx = m.e2[0][0] * x + m.e2[1][0] * y + m.e2[2][0] * z + m.e2[3][0];
++    const float ry = m.e2[0][1] * x + m.e2[1][1] * y + m.e2[2][1] * z + m.e2[3][1];
++    const float rz = m.e2[0][2] * x + m.e2[1][2] * y + m.e2[2][2] * z + m.e2[3][2];
++    result.x = rx;
++    result.y = ry;
++    result.z = rz;
++}
++#else
+ #pragma scheduling off
+ void nlMultPosVectorMatrix(register nlVector3& result, register const nlVector3& pos, register const nlMatrix4& transformMatrix)
+ {
+@@ -98,6 +112,7 @@
+     // clang-format on
+ }
+ #pragma scheduling reset
++#endif
+ 
+ /**
+  * Offset/Address/Size: 0x428 | 0x801C3FA4 | size: 0xCC
+@@ -115,6 +130,19 @@
+ /**
+  * Offset/Address/Size: 0x3E4 | 0x801C3F60 | size: 0x44
+  */
++#ifdef TARGET_XENON
++// PORT(xenon): C for the Gekko paired-single block below (no translation row).
++void nlMultDirVectorMatrix(nlVector3& result, const nlVector3& direction, const nlMatrix4& m)
++{
++    const float x = direction.x, y = direction.y, z = direction.z;
++    const float rx = m.e2[0][0] * x + m.e2[1][0] * y + m.e2[2][0] * z;
++    const float ry = m.e2[0][1] * x + m.e2[1][1] * y + m.e2[2][1] * z;
++    const float rz = m.e2[0][2] * x + m.e2[1][2] * y + m.e2[2][2] * z;
++    result.x = rx;
++    result.y = ry;
++    result.z = rz;
++}
++#else
+ #pragma scheduling off
+ void nlMultDirVectorMatrix(register nlVector3& result, register const nlVector3& direction, register const nlMatrix4& transformMatrix)
+ {
+@@ -140,6 +168,7 @@
+     // clang-format on
+ }
+ #pragma scheduling reset
++#endif
+ 
+ /**
+  * Offset/Address/Size: 0x36C | 0x801C3EE8 | size: 0x78

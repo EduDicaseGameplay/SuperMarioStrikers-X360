@@ -1,0 +1,87 @@
+--- a/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/utility.h
++++ b/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/utility.h
+@@ -1,7 +1,16 @@
+ #ifndef MSL_UTILITY_H_
+ #define MSL_UTILITY_H_
+ 
+-namespace std
++#ifndef XE_MSL_NS
++#ifdef TARGET_XENON
++// PORT(xenon): the game uses this MSL tree from the inside (tree_, find_or_insert); it cannot be the VS2010
++// std::map, and its names clash with the XDK STL in namespace std. Same code, own namespace.
++#define XE_MSL_NS msl
++#else
++#define XE_MSL_NS std
++#endif
++#endif
++namespace XE_MSL_NS
+ {
+ template <class T1, class T2>
+ struct pair
+--- a/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/msl_memory.h
++++ b/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/msl_memory.h
+@@ -1,7 +1,16 @@
+ #ifndef MSL_MEMORY_H_
+ #define MSL_MEMORY_H_
+ 
+-namespace std
++#ifndef XE_MSL_NS
++#ifdef TARGET_XENON
++// PORT(xenon): the game uses this MSL tree from the inside (tree_, find_or_insert); it cannot be the VS2010
++// std::map, and its names clash with the XDK STL in namespace std. Same code, own namespace.
++#define XE_MSL_NS msl
++#else
++#define XE_MSL_NS std
++#endif
++#endif
++namespace XE_MSL_NS
+ {
+ 
+ template <class T>
+--- a/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/msl_tree.h
++++ b/include/PowerPC_EABI_Support/MSL_C++/MSL_Common/msl_tree.h
+@@ -7,7 +7,16 @@
+ #include "stdlib.h"
+ #include "types.h"
+ 
+-namespace std
++#ifndef XE_MSL_NS
++#ifdef TARGET_XENON
++// PORT(xenon): the game uses this MSL tree from the inside (tree_, find_or_insert); it cannot be the VS2010
++// std::map, and its names clash with the XDK STL in namespace std. Same code, own namespace.
++#define XE_MSL_NS msl
++#else
++#define XE_MSL_NS std
++#endif
++#endif
++namespace XE_MSL_NS
+ {
+ 
+ template <class Arg1, class Arg2, class Result>
+@@ -184,7 +193,7 @@
+     __tree(const Compare& comp, const Allocator& alloc);
+     ~__tree();
+     Allocator& alloc();
+-    std::allocator<node>& node_alloc();
++    XE_MSL_NS::allocator<node>& node_alloc();
+     void clear();
+     void destroy(node* n);
+ 
+@@ -198,7 +207,7 @@
+ 
+ private:
+     Metrowerks::details::compressed_pair_imp<Allocator, unsigned long, 1> alloc_;
+-    Metrowerks::details::compressed_pair_imp<std::allocator<node>, __red_black_tree<1>::anchor, 1> node_alloc_;
++    Metrowerks::details::compressed_pair_imp<XE_MSL_NS::allocator<node>, __red_black_tree<1>::anchor, 1> node_alloc_;
+     Metrowerks::details::compressed_pair_imp<Compare, node*, 0> comp_;
+ };
+ 
+@@ -228,7 +237,7 @@
+ 
+ template <class T, class Compare, class Allocator>
+ inline
+-std::allocator<typename __tree<T, Compare, Allocator>::node>&
++XE_MSL_NS::allocator<typename __tree<T, Compare, Allocator>::node>&
+ __tree<T, Compare, Allocator>::node_alloc()
+ {
+     return node_alloc_.first();

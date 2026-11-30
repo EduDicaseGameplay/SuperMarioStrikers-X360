@@ -1,0 +1,68 @@
+--- a/src/Game/Render/RenderShadow.cpp
++++ b/src/Game/Render/RenderShadow.cpp
+@@ -482,6 +482,14 @@
+ 
+         int idx;
+         nlVector2* pUV;
++#ifdef TARGET_XENON
++        // PORT(xenon): the shadow copy is 80x74 (glxTarget.cpp) and the 360's GX samples it from the GPU copy texture,
++        // whose 74 rows span v 0..1; the GameCube read them as the top 74 rows of an 80x80 texture. v * 80/74 takes the
++        // same texels (rows 10 to 53).
++        const float kShadowV = 80.0f / 74.0f;
++#else
++        const float kShadowV = 1.0f;
++#endif
+ 
+         if (uvOrder == NULL)
+         {
+@@ -493,7 +501,7 @@
+         }
+         pUV = &quad.m_uv[idx];
+         pUV->x = 0.75f;
+-        pUV->y = 0.666f;
++        pUV->y = 0.666f * kShadowV;
+ 
+         if (uvOrder == NULL)
+         {
+@@ -505,7 +513,7 @@
+         }
+         pUV = &quad.m_uv[idx];
+         pUV->x = 0.25f;
+-        pUV->y = 0.666f;
++        pUV->y = 0.666f * kShadowV;
+ 
+         if (uvOrder == NULL)
+         {
+@@ -517,7 +525,7 @@
+         }
+         pUV = &quad.m_uv[idx];
+         pUV->x = 0.25f;
+-        pUV->y = 0.125f;
++        pUV->y = 0.125f * kShadowV;
+ 
+         if (uvOrder == NULL)
+         {
+@@ -529,7 +537,7 @@
+         }
+         pUV = &quad.m_uv[idx];
+         pUV->x = 0.75f;
+-        pUV->y = 0.125f;
++        pUV->y = 0.125f * kShadowV;
+     }
+ 
+     quad.m_colour[1] = c;
+--- a/src/NL/glx/glxTarget.cpp
++++ b/src/NL/glx/glxTarget.cpp
+@@ -104,6 +104,12 @@
+         pTex = glx_CreatePlatTexture();
+         pTex->Create(80, 80, GXTex_A8, 1, false, false);
+         nlZeroMemory(pTex->m_SwizzledData, GCTextureSize(pTex->m_Format, pTex->m_Width, pTex->m_Height, pTex->m_Levels, (u32)-1));
++#ifdef TARGET_XENON
++        // PORT(xenon): memory for 80x80, as upstream (the copy's 19 rows of 8x4 tiles, 6080 bytes, fit; 80x74 would
++        // allocate 5920), but the texture is the copy's size (glx_ShadowTextureGrab: 160x148 halved), so the 360's GX
++        // serves reads of it from the copy texture; RenderShadow.cpp scales v by 80/74 to match.
++        pTex->m_Height = 74;
++#endif
+         pTex->Prepare();
+         glx_AddTex(handle, pTex);
+         numBytes += GCTextureSize(pTex->m_Format, pTex->m_Width, pTex->m_Height, pTex->m_Levels, (u32)-1);

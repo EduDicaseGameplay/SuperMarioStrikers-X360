@@ -1,0 +1,46 @@
+--- a/src/Game/BeginFrameTask.cpp
++++ b/src/Game/BeginFrameTask.cpp
+@@ -30,6 +30,15 @@
+ 
+ static inline float GetAspectRatio()
+ {
++#ifdef TARGET_XENON
++    // PORT(xenon): 16:9 real em vez do anamorfico do GameCube (1.666 para a TV esticar 640 colunas): o aspecto 4:3 do
++    // estado (1.3324 na partida, 1.25 nos menus) vezes a largura da tela sobre o 4:3 (sms_gx alarga o EFB igual).
++    {
++        u32 st = nlTaskManager::m_pInstance->m_CurrState;
++        bool wide = st == 0x100 || (st == 1 && nlTaskManager::m_pInstance->m_PrevState == 0x100);
++        return (wide ? 1.3323944f : 1.25f) * GXPC_GetWidescreen();
++    }
++#endif
+     if (GameInfoManager::Instance()->mUserInfo.mVisualOptions.mIsWidescreen)
+     {
+         return 1.666f;
+--- a/src/Game/Camera/GameplayCam.cpp
++++ b/src/Game/Camera/GameplayCam.cpp
+@@ -170,7 +170,11 @@
+     m_bDynamicZoom = nlSingleton<GameInfoManager>::Instance()->mUserInfo.mVisualOptions.mIsAutoZoomCamera;
+     m_fDesiredZoom = 1.0f - nlSingleton<GameInfoManager>::Instance()->mUserInfo.mVisualOptions.mCameraZoomLevel;
+ 
++#ifdef TARGET_XENON
++    if (XE_WIDESCREEN()) // PORT(xenon): as tabelas widescreen do jogo seguem a tela 16:9 do 360
++#else
+     if (nlSingleton<GameInfoManager>::Instance()->mUserInfo.mVisualOptions.mIsWidescreen)
++#endif
+     {
+         m_nearZoom.m_CameraData = gCameraData + 2;
+         m_farZoom.m_CameraData = gCameraData + 3;
+--- a/src/Game/Render/Presentation.cpp
++++ b/src/Game/Render/Presentation.cpp
+@@ -1307,7 +1307,11 @@
+         mLetterBoxDuration = 1.0f;
+     }
+ 
++#ifdef TARGET_XENON
++    if (!XE_WIDESCREEN() && mLetterBoxDuration > 0.0f) // PORT(xenon): sem tarjas na tela 16:9
++#else
+     if (!nlSingleton<GameInfoManager>::Instance()->mUserInfo.mVisualOptions.mIsWidescreen && mLetterBoxDuration > 0.0f)
++#endif
+     {
+         nlColour black = { { 0x00, 0x00, 0x00, 0xFF } };
+         g_ShapeRenderer.DrawRectangle2D(0.0f, 0.0f, glGetOrthographicWidth(), 38.0f * mLetterBoxDuration, 1.0f, black, GLV_Transitions);

@@ -1,0 +1,231 @@
+--- a/include/Game/Replay.h
++++ b/include/Game/Replay.h
+@@ -310,6 +310,11 @@
+     Frame* Next(Frame* frame, int reelIdx) const;
+     float TimeOfLastOccurence(unsigned int events) const;
+     void NewFrame();
++#ifdef TARGET_XENON
++    // PORT(xenon), como o port de PC (CC0): saidas do NewFrame quando o anel nao tem espaco (STR-28).
++    bool DropWeakestHighlight();
++    void RecoverRing();
++#endif
+     bool IsReelValid(int reelIdx) const;
+     bool DidOccurInLastNumSeconds(unsigned int events, float seconds) const;
+     bool LockReel(float numSeconds, int idx, int quality);
+@@ -331,6 +336,9 @@
+     /* 0x40 */ int mMaxFrameSize;
+     /* 0x44 */ int mActualMaxFrameSize;
+     /* 0x48 */ Reel* mHighlights[3];
++#ifdef TARGET_XENON
++    /* 0x54 */ char* mMemory; // PORT(xenon), como o port de PC: a memoria do anel, para o RecoverRing
++#endif
+ 
+ }; // total size: 0x54
+ 
+@@ -360,6 +368,13 @@
+             }
+ 
+             mReels[0].mLast = mFree;
++#ifdef TARGET_XENON
++            // PORT(xenon), como o port de PC: o RecoverRing pode esvaziar o rolo ao vivo; recomeca neste quadro.
++            if (mReels[0].mBegin == nullptr)
++            {
++                mReels[0].mBegin = mFree;
++            }
++#endif
+             mFree->mReelIdx = 0;
+             mFree->mTime = time;
+             mFree->mInterval = interval;
+--- a/src/Game/Replay.cpp
++++ b/src/Game/Replay.cpp
+@@ -1,6 +1,9 @@
+ #include "Game/Replay.h"
+ #include "NL/nlConfig.h"
+ #include "NL/nlLexicalCast.h"
++#ifdef TARGET_XENON
++#include "dolphin/os.h" // PORT(xenon): OSReport das saidas do NewFrame
++#endif
+ 
+ SlotPool<Replay::Frame> Replay::Frame::mSlotPool(0x400, 0x80);
+ 
+@@ -19,6 +22,9 @@
+     , mMemorySize(memorySize)
+     , mMaxFrameSize(maxFrameSize)
+     , mActualMaxFrameSize(0)
++#ifdef TARGET_XENON
++    , mMemory(memory) // PORT(xenon), como o port de PC: para o RecoverRing
++#endif
+ {
+     mFree->mNext = mFree;
+     mReels[0].mBegin = mReels[0].mLast = mFree;
+@@ -96,6 +102,12 @@
+ float Replay::TimeOfLastOccurence(unsigned int events) const
+ {
+     Frame* frame = GetFrame(mReels, mReelIdx);
++#ifdef TARGET_XENON
++    if (frame == nullptr) // PORT(xenon), como o port de PC: um rolo pode estar vazio
++    {
++        return 0.0f;
++    }
++#endif
+     float time = frame->mTime;
+ 
+     while (frame != nullptr)
+@@ -113,26 +125,131 @@
+ /**
+  * Offset/Address/Size: 0x49C | 0x80213D48 | size: 0x17C
+  */
++#ifdef TARGET_XENON
++// PORT(xenon), adaptado do port de PC new-coke/strikers (CC0): o NewFrame procura um trecho livre de mMaxFrameSize e,
++// com os quadros presos dos destaques de gol, todos os trechos livres podem ficar menores: o laco original nao tem fim
++// e o jogo congela no fim da partida, no "Highlight of the match" (STR-28: Xenia boot59 aos 574 s). Depois de muitas
++// voltas sem espaco, solta o destaque de menor qualidade; sem destaque para soltar, recomeca o anel.
++static inline void ReleaseReel(Replay* replay, int idx);
++static const int kXeNoRoomSteps = 200000;
++static const int kXeBrokenWalk = 1000000;
++
++bool Replay::DropWeakestHighlight()
++{
++    int weakest = 0;
++    for (int i = 1; i < 4; i++)
++    {
++        if (mReels[i].mBegin == nullptr || mReels[i].mLast == nullptr)
++            continue;
++        if (weakest == 0 || mReels[i].mAge < mReels[weakest].mAge ||
++            (mReels[i].mAge == mReels[weakest].mAge && mReels[i].mLast->mTime < mReels[weakest].mLast->mTime))
++        {
++            weakest = i;
++        }
++    }
++    if (weakest == 0)
++        return false;
++    OSReport("[replay] sem espaco para um quadro ao lado dos destaques de gol; soltando o destaque %d (qualidade %d)\n",
++             weakest, mReels[weakest].mAge);
++    ReleaseReel(this, weakest);
++    mReels[weakest].mAge = 0;
++    if (mReelIdx == weakest)
++        mReelIdx = 0;
++    return true;
++}
++
++void Replay::RecoverRing()
++{
++    int frames = 0, locked = 0, live = 0;
++    Frame* f = mFree;
++    do
++    {
++        frames++;
++        if (f->mReelIdx > 0)
++            locked++;
++        else if (f->mReelIdx == 0)
++            live++;
++        f = f->mNext;
++    } while (f != mFree && frames < kXeBrokenWalk);
++    const bool cameBack = f == mFree;
++    OSReport("[replay] anel do replay sem saida (%d quadros, %d presos, %d ao vivo, %s); recomecando\n", frames, locked,
++             live, cameBack ? "ciclo fechado" : "sem ciclo");
++    Frame* keep = mFree;
++    if (cameBack)
++    {
++        for (f = keep->mNext; f != keep;)
++        {
++            Frame* n = f->mNext;
++            Frame::mSlotPool.Free(f);
++            f = n;
++        }
++    }
++    keep->mBegin = mMemory;
++    keep->mSize = mMemorySize;
++    keep->mReelIdx = -1;
++    keep->mNext = keep;
++    for (int i = 1; i < 4; i++)
++    {
++        mReels[i].mBegin = nullptr;
++        mReels[i].mLast = nullptr;
++        mReels[i].mAge = 0;
++    }
++    mReels[0].mBegin = nullptr; // o Record recomeca o rolo ao vivo no proximo quadro
++    mReels[0].mLast = keep;
++    mReelIdx = 0;
++}
++#endif
++
+ void Replay::NewFrame()
+ {
++#ifdef TARGET_XENON
++    int steps = 0;
++#endif
+     while (mFree->mSize < mMaxFrameSize)
+     {
++#ifdef TARGET_XENON
++        if (steps >= kXeNoRoomSteps)
++        {
++            steps = 0;
++            if (!DropWeakestHighlight())
++            {
++                RecoverRing();
++                continue;
++            }
++        }
++#endif
+         Frame* next = mFree->mNext;
+ 
+         if (next->mReelIdx > 0)
+         {
++#ifdef TARGET_XENON
++            int walked = 0;
++#endif
+             do
+             {
++#ifdef TARGET_XENON
++                if (++walked > kXeBrokenWalk)
++                {
++                    RecoverRing();
++                    break;
++                }
++#endif
+                 if (mReels[0].mBegin == mFree->mNext)
+                 {
+                     mReels[0].mBegin = Next(mReels[0].mBegin, 0);
+                 }
+                 mFree = mFree->mNext;
+             } while (mFree->mReelIdx > 0);
++#ifdef TARGET_XENON
++            steps += walked;
++#endif
+             mFree->mReelIdx = -1;
+         }
+         else
+         {
++#ifdef TARGET_XENON
++            steps++;
++#endif
+             if (mReels[0].mBegin == next)
+             {
+                 mReels[0].mBegin = Next(mReels[0].mBegin, 0);
+@@ -350,6 +467,12 @@
+  */
+ float Replay::BeginTime() const
+ {
++#ifdef TARGET_XENON
++    if (mReels[mReelIdx].mBegin == nullptr) // PORT(xenon), como o port de PC: um rolo pode estar vazio
++    {
++        return 0.0f;
++    }
++#endif
+     return mReels[mReelIdx].mBegin->mTime;
+ }
+ 
+@@ -358,6 +481,12 @@
+  */
+ float Replay::EndTime() const
+ {
++#ifdef TARGET_XENON
++    if (mReels[mReelIdx].mLast == nullptr) // PORT(xenon), como o port de PC: um rolo pode estar vazio
++    {
++        return 0.0f;
++    }
++#endif
+     return mReels[mReelIdx].mLast->mTime;
+ }
+ 

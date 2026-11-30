@@ -1,0 +1,13 @@
+--- a/src/Game/RumbleActions.cpp
++++ b/src/Game/RumbleActions.cpp
+@@ -80,8 +80,8 @@
+ 
+             case 1: // Delay
+                 pad->StopRumble();
+-                int nextOp = state->current;
+-                u32 delayValue = state->ops[nextOp].value;
++                int nextOp; nextOp = state->current;
++                u32 delayValue; delayValue = state->ops[nextOp].value;
+                 if (delayValue != 0)
+                 {
+                     state->timer = (float)delayValue / 1000.0f;
