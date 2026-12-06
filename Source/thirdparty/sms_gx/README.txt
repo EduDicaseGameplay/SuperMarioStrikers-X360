@@ -26,3 +26,9 @@ STR360 changes (2026-11-29):
   CPU. The game side (port patch 60) declares the shadow textures 80x74 and scales their v by 80/74.
 - xenon/gx/xe_gx_render.cpp storeWriteBackBytes: SMS_XE_DUMP_WB=WxH (diagnostic) dumps every 400th write-back of
   that size (up to 12) as the copy's RGBA and the GX bytes, to game:\wbdump_N.rgba / .gx.
+
+STR360 changes (2026-12-06):
+- platform/gx/src/gx_internal.h XeHostHeapScope, used in runCommands, callDisplayList, GXInit, flushBatch, copyEfb and
+  xeGxFlushCacheWrites: Strikers replaces the global operator new with its own 33 MB heap, so the core's std containers
+  (texture, display list and program caches) grew inside it until the second Cup match no longer fit. While the core
+  works, operator new takes system memory instead; the game's nlFree returns each block to the heap it came from.

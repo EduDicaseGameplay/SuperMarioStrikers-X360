@@ -28,7 +28,7 @@ struct AutoPress
     u8 port;
     u32 at, until;
 };
-AutoPress s_auto[64];
+AutoPress s_auto[128];  // roteiros da Copa passam de 64 toques
 int s_autoCount = -1;
 
 void autopress_init()
@@ -45,7 +45,7 @@ void autopress_init()
     char buf[1024];
     strncpy(buf, e, sizeof(buf) - 1);
     buf[sizeof(buf) - 1] = 0;
-    for (char* tok = strtok(buf, ","); tok && s_autoCount < 64; tok = strtok(NULL, ","))
+    for (char* tok = strtok(buf, ","); tok && s_autoCount < 128; tok = strtok(NULL, ","))
     {
         char* at = strchr(tok, '@');
         if (!at)

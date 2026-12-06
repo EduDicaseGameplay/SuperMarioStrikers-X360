@@ -1129,6 +1129,7 @@ static uint32_t parse(const uint8_t* p, uint32_t n, uint32_t* need) {
 }
 
 void runCommands(const uint8_t* data, uint32_t size) {
+    XeHostHeapScope xeHost;  // STR360
     GX_CORE_CLOCK;
     GX_CORE_PART(CP_PARSE);
     uint32_t need = 0;
@@ -1400,6 +1401,7 @@ static void dlReplayState(const DlEntry& e) {
 }
 
 void callDisplayList(const uint8_t* data, uint32_t size) {
+    XeHostHeapScope xeHost;  // STR360
     GX_CORE_CLOCK;
     GX_CORE_PART(CP_DL_CHECK);
     if (!data || !dlCacheEnabled() || !rendererReady() || s_dlRec) {

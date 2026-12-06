@@ -2,18 +2,18 @@
 
 **English** | [Português (Brasil)](#português-brasil)
 
-A native Xbox 360 port of **Super Mario Strikers** (Nintendo GameCube), **in development**.
+I'm porting **Super Mario Strikers** (Nintendo GameCube) natively to the Xbox 360. It is **in development**.
 
-The game is rebuilt from its decompiled source code with the Xbox 360 SDK into a native `.xex` that runs
-directly on the Xbox 360, with no GameCube emulation. Base version: the North American (USA) release.
+I rebuild the game from its decompiled source code with the Xbox 360 SDK into a native `.xex` that runs directly on
+the Xbox 360, with no GameCube emulation. I use the North American (USA) release as the base.
 
-**Status:** in development. On a real Xbox 360 it runs in **16:9 widescreen at 720p**, with audio and saves on its
-own memory card: menus, team select and full matches, from kick-off to the highlights and the post-match screens.
-Performance and many details are still being worked on.
+**Where it stands:** on my Xbox 360 it runs in **16:9 widescreen at 720p**, with audio and saves on its own memory
+card. Menus, team select, full matches and complete Cup tournaments work, from kick-off to the highlights and the
+standings. I'm still working on performance and many details.
 
-**No game data is or will be included:** you need your own copy of the game.
+**I don't include any game data, and I never will:** you need your own copy of the game.
 
-## Screenshots (real Xbox 360 hardware)
+## Screenshots (my Xbox 360)
 
 | | |
 |---|---|
@@ -48,21 +48,22 @@ You need Windows, the Xbox 360 SDK (with `XEDK` set), Python 3, Git for Windows 
 
 ## Português (Brasil)
 
-Port nativo de **Super Mario Strikers** (Nintendo GameCube) para Xbox 360, **em desenvolvimento**.
+Estou portando **Super Mario Strikers** (Nintendo GameCube) de forma nativa para o Xbox 360. O projeto está **em
+desenvolvimento**.
 
-O jogo é recompilado a partir do seu código-fonte decompilado com o SDK do Xbox 360, gerando um `.xex` nativo
-que roda direto no Xbox 360, sem emulação de GameCube. Versão-base: a norte-americana (USA).
+Recompilo o jogo a partir do código-fonte decompilado com o SDK do Xbox 360, gerando um `.xex` nativo que roda direto
+no Xbox 360, sem emulação de GameCube. Uso como base a versão norte-americana (USA).
 
-**Estado:** em desenvolvimento. Num Xbox 360 de verdade roda em **16:9 widescreen a 720p**, com áudio e saves no
-próprio cartão de memória: menus, seleção de times e partidas completas, do pontapé inicial aos melhores momentos e
-às telas do fim de jogo. Desempenho e muitos detalhes ainda estão em andamento.
+**Como está:** no meu Xbox 360 roda em **16:9 widescreen a 720p**, com áudio e saves no próprio cartão de memória.
+Menus, seleção de times, partidas completas e Copas inteiras funcionam, do pontapé inicial aos melhores momentos e à
+classificação. Ainda estou trabalhando no desempenho e em muitos detalhes.
 
-**Nenhum dado do jogo é ou será incluído:** é preciso ter a sua própria cópia do jogo.
+**Não incluo nenhum dado do jogo, e nunca vou incluir:** é preciso ter a sua própria cópia do jogo.
 
 ### Compilando
 
-É preciso ter Windows, o SDK do Xbox 360 (com `XEDK` definido), Python 3, Git for Windows e a imagem do seu próprio
-disco (USA).
+Você precisa de Windows, do SDK do Xbox 360 (com `XEDK` definido), de Python 3, do Git for Windows e da imagem do seu
+próprio disco (USA).
 
 1. Clone o [smstrikers-decomp](https://github.com/yannicksuter/smstrikers-decomp) no commit `d1f357f` em
    `Reference/smstrikers-decomp`, e o [strikers](https://github.com/new-coke/strikers) no commit `8deaf47` em

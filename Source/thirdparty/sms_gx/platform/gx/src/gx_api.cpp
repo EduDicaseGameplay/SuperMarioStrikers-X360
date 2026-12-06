@@ -189,6 +189,7 @@ static GXTlutRegion* defaultTlutRegionCb(u32 idx) { return &s_tlutRegions[idx < 
 
 GXFifoObj* GXInit(void* base, u32 size) {
     STR_API(20, "GXInit");
+    XeHostHeapScope xeHost;  // STR360
     // bring up a window (or a headless context) unless the host already did
     if (!rendererReady()) GXPC_InitAuto(1);
     resetState();

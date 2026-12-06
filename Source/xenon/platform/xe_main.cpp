@@ -5,6 +5,8 @@
 #pragma init_seg(lib)
 #include "xe_platform.h"
 
+extern "C" void xe_mem_init(void);  // xe_mem.cpp: STR_MEM_TRACK, antes da primeira alocação do jogo
+
 namespace
 {
 struct PlatformBoot
@@ -14,6 +16,7 @@ struct PlatformBoot
         xe_log_init("game:\\strikers.log");
         xe_msl_init();
         xe_os_init();
+        xe_mem_init();
         xe_sys_heartbeat_start();
         xe_log("[boot] plataforma pronta; entrando no main() do jogo");
     }

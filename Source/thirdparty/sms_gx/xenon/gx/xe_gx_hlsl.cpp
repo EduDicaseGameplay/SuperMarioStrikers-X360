@@ -782,6 +782,7 @@ static void recordProgram(const Key& k)
 // STR360: the game's thread writes what the render thread queued (see deferWrite).
 extern "C" void xeGxFlushCacheWrites(void)
 {
+	XeHostHeapScope xeHost;  // STR360
 	if (!s_writesQueued) return;
 	std::vector<PendingWrite> todo;
 	EnterCriticalSection(&s_wrLock);

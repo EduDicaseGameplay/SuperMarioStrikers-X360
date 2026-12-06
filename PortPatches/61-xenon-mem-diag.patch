@@ -1,0 +1,62 @@
+--- a/src/NL/MemAlloc.cpp
++++ b/src/NL/MemAlloc.cpp
+@@ -17,6 +17,17 @@
+ #include "NL/nlDLRing.h"
+ #include "NL/MemAlloc.h"
+ 
++#ifdef TARGET_XENON
++// PORT(xenon): diagnostico de memoria (Source/xenon/platform/xe_mem.cpp, STR-30): a falta de memoria vai para o log com
++// os detalhes antes da parada do jogo, e com STR_MEM_TRACK=1 cada alocacao viva fica registrada com o chamador.
++extern MemoryAllocator VirtualAllocator;
++extern "C" void xe_mem_oom(int heap, unsigned long size, unsigned alignment, int fromEnd, unsigned freeBytes,
++                           unsigned largest);
++extern "C" void xe_mem_note_alloc(int heap, void* p, unsigned long size);
++extern "C" void xe_mem_note_free(int heap, void* p);
++extern "C" int g_xeMemTrack;
++#endif
++
+ // Built with `-inline deferred`: MWCC emits .text in REVERSE source order, so the
+ // functions below are declared last-to-first relative to their addresses. Parse-time
+ // .data (the ptmf constants) still follows source order, which is what pins
+@@ -41,6 +52,10 @@
+     {
+         return;
+     }
++#ifdef TARGET_XENON
++    if (g_xeMemTrack)
++        xe_mem_note_free(this == &VirtualAllocator, p);
++#endif
+ 
+     block = (FreeBlockList*)((char*)p - 4);
+     self = this;
+@@ -145,6 +160,9 @@
+             {
+                 nlPrintf("Total Free Memory: %d\n", TotalFreeMemory());
+                 nlPrintf("Largest Free Block: %d\n", LargestFreeBlock());
++#ifdef TARGET_XENON
++                xe_mem_oom(this == &VirtualAllocator, size, alignment, 1, TotalFreeMemory(), LargestFreeBlock());
++#endif
+                 nlBreak();
+             }
+         } while (true);
+@@ -216,6 +234,9 @@
+             {
+                 nlPrintf("Total Free Memory: %d\n", TotalFreeMemory());
+                 nlPrintf("Largest Free Block: %d\n", LargestFreeBlock());
++#ifdef TARGET_XENON
++                xe_mem_oom(this == &VirtualAllocator, size, alignment, 0, TotalFreeMemory(), LargestFreeBlock());
++#endif
+                 nlBreak();
+             }
+         } while (true);
+@@ -259,6 +280,10 @@
+         }
+     }
+ 
++#ifdef TARGET_XENON
++    if (g_xeMemTrack)
++        xe_mem_note_alloc(this == &VirtualAllocator, result, size);
++#endif
+     return result;
+ }
+ 

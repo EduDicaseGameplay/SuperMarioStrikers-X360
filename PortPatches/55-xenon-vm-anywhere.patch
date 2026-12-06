@@ -1,6 +1,124 @@
 --- a/src/NL/nlMemory.cpp
 +++ b/src/NL/nlMemory.cpp
-@@ -112,6 +112,9 @@
+@@ -14,11 +14,67 @@
+ MemoryAllocator StandardAllocator;
+ MemoryAllocator VirtualAllocator;
+ 
++#ifdef TARGET_XENON
++// PORT(xenon): quem pediu cada alocacao, para o registro STR_MEM_TRACK (Source/xenon/platform/xe_mem.cpp, STR-30). A
++// entrada mais externa (operator new, nlMalloc, nlVirtualAlloc) grava o endereco de retorno e o apaga na volta.
++extern "C" void* _ReturnAddress(void);
++#pragma intrinsic(_ReturnAddress)
++extern "C" int g_xeMemTrack;
++extern "C" unsigned g_xeAllocCaller;
++#define XE_ALLOC_ENTER()                                     \
++    const bool xeOwn = g_xeMemTrack && !g_xeAllocCaller;    \
++    if (xeOwn)                                               \
++    g_xeAllocCaller = (unsigned)_ReturnAddress()
++#define XE_ALLOC_LEAVE() \
++    if (xeOwn)           \
++    g_xeAllocCaller = 0
++
++extern "C" void xe_game_mem_stats(unsigned out[4])
++{
++    if (s_MemoryInitialized == 0)
++    {
++        out[0] = out[1] = out[2] = out[3] = 0;
++        return;
++    }
++    out[0] = StandardAllocator.TotalFreeMemory();
++    out[1] = StandardAllocator.LargestFreeBlock();
++    out[2] = VirtualAllocator.TotalFreeMemory();
++    out[3] = VirtualAllocator.LargestFreeBlock();
++}
++
++// PORT(xenon), STR-30: o operator new global e este, mas o nucleo GX (sms_gx) e a plataforma tambem o usam (conteineres
++// std, caches de texturas e de display lists). Enquanto o nucleo trabalha (g_xeHostHeap, XeHostHeapScope), as
++// alocacoes vao para o heap do sistema; o nlFree devolve cada bloco ao heap de onde veio pelo endereco. Sem isso os
++// caches do nucleo cresciam dentro deste heap de 33 MB e a 2a partida da Copa nao cabia (console 0.0.12).
++extern "C" __declspec(thread) int g_xeHostHeap;
++extern "C" void* xe_host_malloc(unsigned size);
++extern "C" void xe_host_free(void* p);
++extern "C" unsigned xe_vm_base(void);
++static u32 s_stdLo = 0, s_stdHi = 0;
++#else
++#define XE_ALLOC_ENTER()
++#define XE_ALLOC_LEAVE()
++#endif
++
+ /**
+  * Offset/Address/Size: 0x0 | 0x801D1EE4 | size: 0x40
+  */
+ void nlFree(void* ptr)
+ {
++#ifdef TARGET_XENON
++    if (ptr == NULL)
++        return;
++    {
++        const u32 a = (u32)ptr, vm = xe_vm_base();
++        if (a >= s_stdLo && a < s_stdHi)
++            StandardAllocator.Free(ptr);
++        else if (a >= vm && a < vm + 0x900000)
++            VirtualAllocator.Free(ptr);
++        else
++            xe_host_free(ptr);  // do heap do sistema (alocado com o nucleo GX trabalhando)
++        return;
++    }
++#endif
+     if (((uint)ptr & 0x80000000) == 0)
+     {
+         VirtualAllocator.Free(ptr);
+@@ -38,7 +94,10 @@
+     {
+         nlInitMemory();
+     }
+-    return StandardAllocator.Allocate(size, alignment, atEnd);
++    XE_ALLOC_ENTER();
++    void* p = StandardAllocator.Allocate(size, alignment, atEnd);
++    XE_ALLOC_LEAVE();
++    return p;
+ }
+ 
+ /**
+@@ -50,7 +109,10 @@
+     {
+         nlInitMemory();
+     }
+-    return StandardAllocator.Allocate(size, 8, false);
++    XE_ALLOC_ENTER();
++    void* p = StandardAllocator.Allocate(size, 8, false);
++    XE_ALLOC_LEAVE();
++    return p;
+ }
+ 
+ /**
+@@ -58,7 +120,14 @@
+  */
+ void* operator new(size_t size)
+ {
+-    return nlMalloc(size);
++#ifdef TARGET_XENON
++    if (g_xeHostHeap)
++        return xe_host_malloc((unsigned)size);  // STR-30: alocacao do nucleo GX, fora do heap do jogo
++#endif
++    XE_ALLOC_ENTER();
++    void* p = nlMalloc(size);
++    XE_ALLOC_LEAVE();
++    return p;
+ }
+ 
+ /**
+@@ -106,12 +175,18 @@
+  */
+ void* nlVirtualAlloc(unsigned long size, bool bZero)
+ {
+-    return VirtualAllocator.Allocate(size, 0x20, bZero);
++    XE_ALLOC_ENTER();
++    void* p = VirtualAllocator.Allocate(size, 0x20, bZero);
++    XE_ALLOC_LEAVE();
++    return p;
+ }
+ 
  /**
   * Offset/Address/Size: 0x25C | 0x801D2140 | size: 0x1B8
   */
@@ -10,10 +128,14 @@
  void nlInitMemory()
  {
      if (s_MemoryInitialized == 0)
-@@ -144,7 +147,14 @@
+@@ -144,7 +219,18 @@
          }
  
          StandardAllocator.Initialize(ptr, heapSize - 0x40000);
++#ifdef TARGET_XENON
++        s_stdLo = (u32)ptr;
++        s_stdHi = (u32)ptr + heapSize - 0x40000;
++#endif
 +#ifdef TARGET_XENON
 +        {
 +            // PORT(xenon): a memoria virtual fica onde o 360 a reservou (VMAlloc, xe_vm.cpp), nao em 0x7E000000.

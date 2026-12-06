@@ -11,6 +11,7 @@ void xe_sys_vblank_start(void (*onRetrace)(void*));
 void xe_sys_vblank_wait(unsigned timeoutMs);
 int xe_sys_vblank_take(void);
 void xe_pad_sample_irq(void);
+void xe_mem_tick(void);  // xe_mem.cpp: "[mem]" a cada ~10 s, na thread do jogo
 }
 
 namespace
@@ -96,6 +97,7 @@ static const unsigned kOffFramesRepair = 30;
 void VIWaitForRetrace(void)
 {
     XE_API(5, "VIWaitForRetrace");
+    xe_mem_tick();
     void* const taker = xe_cpu_taker();  // vale se esta thread chegou com as interrupções desligadas
     const u32 start = s_retraces;
     BOOL level = OSEnableInterrupts();

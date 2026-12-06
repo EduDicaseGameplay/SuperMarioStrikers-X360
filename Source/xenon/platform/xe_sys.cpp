@@ -407,9 +407,16 @@ static unsigned game_stack_used(void)
     for (unsigned a = low; a < s_gameStackTop; a += 256)
     {
         MEMORY_BASIC_INFORMATION mi;
-        if (VirtualQuery((void*)a, &mi, sizeof(mi)) == 0 || mi.State != MEM_COMMIT)
+        // STR-30: com VirtualQuery falhando, `mi` ficava sem valor e a conta dava lixo (console: "1058944 KiB"); o
+        // despejo da pilha leu dali e matou a thread do pulso. Sem resposta, a profundidade fica desconhecida (0).
+        if (VirtualQuery((void*)a, &mi, sizeof(mi)) == 0)
+            return 0;
+        if (mi.State != MEM_COMMIT)
         {
-            a = ((unsigned)mi.BaseAddress + (unsigned)mi.RegionSize - 256u) & ~255u;  // pula região não confirmada
+            const unsigned next = ((unsigned)mi.BaseAddress + (unsigned)mi.RegionSize - 256u) & ~255u;
+            if (next < a || next >= s_gameStackTop)
+                return 0;
+            a = next;  // pula região não confirmada
             continue;
         }
         const unsigned* w = (const unsigned*)a;
@@ -431,7 +438,7 @@ static DWORD WINAPI heartbeat_thread(LPVOID)
         const unsigned used = game_stack_used();
         xe_log("[pulso] thread do jogo %s, pilha usada %u KiB de 1024", alive ? "viva" : "TERMINADA", used >> 10);
         static bool dumped = false;
-        if (used > 900u * 1024u && !dumped)
+        if (used > 900u * 1024u && used <= 0x100000u && !dumped)
         {
             // Estouro: os endereços de código no fundo da pilha mostram a função que se repete (Tools/addr2sym.py).
             dumped = true;
@@ -440,7 +447,15 @@ static DWORD WINAPI heartbeat_thread(LPVOID)
             int n = 0, found = 0;
             for (unsigned a = bottom; a < bottom + 0x4000 && found < 48; a += 4)
             {
-                const unsigned v = *(const unsigned*)a;
+                unsigned v = 0;
+                __try
+                {
+                    v = *(const unsigned*)a;
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    break;
+                }
                 if (v >= 0x82000000u && v < 0x83000000u)
                 {
                     n += _snprintf(line + n, sizeof(line) - n, " %08X", v);
@@ -497,6 +512,7 @@ static DWORD WINAPI heartbeat_thread(LPVOID)
             }
         }
     }
+    return 0;  // não chega aqui (o compilador não vê o laço infinito através do __try)
 }
 
 // Exceção não tratada em qualquer thread: grava no log código, endereço, IAR (instrução), LR (quem chamou) e r1, e

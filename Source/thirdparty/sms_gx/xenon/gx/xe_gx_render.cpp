@@ -1004,6 +1004,7 @@ static XMap drawXMap()
 
 void flushBatch()
 {
+	XeHostHeapScope xeHost;  // STR360
 	// The DSP's reply, if its subframe is done: the audio thread runs at once (an interrupt on the
 	// GameCube), not after the frame's drawing, which calls no OS function (on the render thread the
 	// game's thread does it: xe_gx_queue.cpp; the game's OS runs on that thread alone)
@@ -1828,6 +1829,7 @@ static void displayCopyDone()
 
 static void copyEfb(uint32_t ctrl)
 {
+	XeHostHeapScope xeHost;  // STR360
 	uint32_t src = g.bp[BP_COPY_SRC_TL], size = g.bp[BP_COPY_SRC_WH];
 	int x = int(src & 0x3FF), y = int((src >> 10) & 0x3FF);
 	int w = int(size & 0x3FF) + 1, h = int((size >> 10) & 0x3FF) + 1;

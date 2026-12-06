@@ -14,6 +14,16 @@
 #include <stddef.h>
 #include <vector>
 
+// STR360 (STR-30): no Strikers o operator new global e o do jogo (nlMalloc, heap de 33 MB). Enquanto o nucleo trabalha
+// (comandos, listas, desenho, copias, inicio), as alocacoes dele vao para o heap do sistema (Source/xenon/platform/
+// xe_mem.cpp); o delete do jogo devolve cada bloco ao heap de onde veio, pelo endereco. Sem isso o cache de display
+// lists (ate 96 MB) e o de texturas cresciam dentro do heap do jogo, e a 2a partida da Copa nao cabia.
+extern "C" __declspec(thread) int g_xeHostHeap;
+struct XeHostHeapScope {
+    XeHostHeapScope() { g_xeHostHeap++; }
+    ~XeHostHeapScope() { g_xeHostHeap--; }
+};
+
 namespace gx {
 
 // Monotonic seconds. macOS's clock_gettime is slow (more so under Rosetta),
