@@ -1,0 +1,87 @@
+--- a/src/Game/FE/feRender.cpp
++++ b/src/Game/FE/feRender.cpp
+@@ -17,6 +17,9 @@
+ #include "NL/nlColour.h"
+ #include "NL/platvmath.h"
+ #include "NL/gl/gl.h"
++#ifdef TARGET_XENON
++#include "NL/glx/glxTexture.h" // PORT(xenon): glx_GetTex, largura da textura para o 16:9 das telas 2D
++#endif
+ 
+ static nlFloatColour s_currentAssetColour;
+ static unsigned long drawQuadProgram = glGetProgram("2d unlit");
+@@ -307,6 +310,43 @@
+ 
+     nlMatrix4 matTM;
+     m_pMatrixStack->GetTop(matTM);
++
++#ifdef TARGET_XENON
++    // PORT(xenon), como o port de PC (feRender.cpp, portEdgeExtend): 16:9 de verdade nas telas 2D. Um elemento feito para
++    // cobrir a largura toda do layout 4:3 passa a cobrir o quadro 16:9: se a textura ja e ampliada (degrades, fundos
++    // lisos) ele e alargado; se e uma imagem com detalhe, fica no centro sem deformar e o quadrilatero cresce junto com
++    // o u, preenchendo as laterais com a cor da borda da propria imagem (clamp), em vez de preto.
++    float xeExtend = 1.0f;
++    {
++        const float wide = GXPC_GetWidescreen();
++        const float designWidth = glGetOrthographicWidth();
++        float xScale = matTM.e2[0][0];
++        if (xScale < 0.0f)
++            xScale = -xScale;
++        if (wide > 1.01f && designWidth > 0.0f && 100.0f * xScale >= designWidth * 0.99f)
++        {
++            const PlatTexture* pTex = glx_GetTex(textureHandle, false, false);
++            const float texWidth = (pTex != NULL) ? (float)pTex->m_Width : 0.0f;
++            if (texWidth <= 0.0f || 100.0f * xScale > 2.0f * texWidth)
++            {
++                matTM.e2[0][0] *= wide;
++                matTM.e2[0][1] *= wide;
++                matTM.e2[0][2] *= wide;
++            }
++            else
++            {
++                xeExtend = wide;
++            }
++        }
++    }
++    const float xeU0 = 0.5f + (0.0078125f - 0.5f) * xeExtend;
++    const float xeU1 = 0.5f + (0.9921875f - 0.5f) * xeExtend;
++    const float xeX = 50.0f * xeExtend;
++#else
++    const float xeU0 = 0.0078125f;
++    const float xeU1 = 0.9921875f;
++    const float xeX = 50.0f;
++#endif
+     nlMultMatrices(matTM, matTM, m_pRenderScene->m_matView);
+ 
+     unsigned long matrixHandle = glAllocSetMatrix(matTM);
+@@ -314,22 +354,22 @@
+     nlVector2 pos[4];
+     nlVector2 uv[4];
+ 
+-    uv[0].e[0] = 0.0078125f;
++    uv[0].e[0] = xeU0;
+     uv[0].e[1] = 0.0078125f;
+-    uv[1].e[0] = 0.0078125f;
++    uv[1].e[0] = xeU0;
+     uv[1].e[1] = 0.9921875f;
+-    uv[2].e[0] = 0.9921875f;
++    uv[2].e[0] = xeU1;
+     uv[2].e[1] = 0.9921875f;
+-    uv[3].e[0] = 0.9921875f;
++    uv[3].e[0] = xeU1;
+     uv[3].e[1] = 0.0078125f;
+ 
+-    pos[0].e[0] = -50.0f;
++    pos[0].e[0] = -xeX;
+     pos[0].e[1] = 50.0f;
+-    pos[1].e[0] = -50.0f;
++    pos[1].e[0] = -xeX;
+     pos[1].e[1] = -50.0f;
+-    pos[2].e[0] = 50.0f;
++    pos[2].e[0] = xeX;
+     pos[2].e[1] = -50.0f;
+-    pos[3].e[0] = 50.0f;
++    pos[3].e[0] = xeX;
+     pos[3].e[1] = 50.0f;
+ 
+     glSetDefaultState(false);
