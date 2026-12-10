@@ -1,0 +1,32 @@
+--- a/src/Game/Audio/CrowdMood.cpp
++++ b/src/Game/Audio/CrowdMood.cpp
+@@ -10,6 +10,13 @@
+ #include "NL/nlString.h"
+ 
+ #include "Game/Audio/AudioStreamVirtuals.h"
++#ifdef TARGET_XENON
++// ONLINE: o som (torcida e vozes) sorteia com uma semente propria, e nao com a da partida (nlDefaultSeed): ele
++// roda conforme o audio e o relogio real, e um sorteio dele fora de hora mudava os jogadores do computador e a bola.
++// Mesma ideia do fluxo "cosmetico" do port de PC (PortRngCosmetic).
++static unsigned int s_xeAudioSeed = 0x0C40D001u;
++#define nlDefaultSeed s_xeAudioSeed
++#endif
+ 
+ extern GCAudioStreaming::AudioBufferMgr g_BufferMgr;
+ static void ___blank(const char*, ...);
+--- a/src/Game/Audio/CharacterAudio.cpp
++++ b/src/Game/Audio/CharacterAudio.cpp
+@@ -9,6 +9,13 @@
+ 
+ #include "NL/nlMath.h"
+ #include "NL/nlSingleton.h"
++#ifdef TARGET_XENON
++// ONLINE: o som (torcida e vozes) sorteia com uma semente propria, e nao com a da partida (nlDefaultSeed): ele
++// roda conforme o audio e o relogio real, e um sorteio dele fora de hora mudava os jogadores do computador e a bola.
++// Mesma ideia do fluxo "cosmetico" do port de PC (PortRngCosmetic).
++static unsigned int s_xeAudioSeed = 0x0C40D002u;
++#define nlDefaultSeed s_xeAudioSeed
++#endif
+ 
+ extern cTeam* g_pTeams[2];
+ 

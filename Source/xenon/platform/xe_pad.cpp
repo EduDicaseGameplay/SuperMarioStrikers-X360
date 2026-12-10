@@ -78,21 +78,44 @@ void autopress_init()
 }  // namespace
 
 extern "C" unsigned xe_vi_retraces(void);
+extern "C" int xe_lockstep(void);         // xe_vi.cpp (ONLINE, estudo F1)
+extern "C" unsigned xe_lock_frame(void);
+extern "C" int xe_net_active(void);       // xe_net.cpp (ONLINE, F2)
+extern "C" int xe_net_pad(unsigned frame, int port, unsigned short* b, signed char* sx, signed char* sy, signed char* cx,
+                          signed char* cy, unsigned char* tl, unsigned char* tr);
 
 extern "C" {
 
 BOOL PADInit() { return TRUE; }
 int PADReset(u32 mask) { (void)mask; return TRUE; }
 
+// ONLINE (F2): o último quadro com os botões de todos (VIWaitForRetrace); toda leitura devolve os botões dele.
+static unsigned s_netFrame = 0;
+void xe_pad_set_net_frame(unsigned frame) { s_netFrame = frame; }
+
 u32 PADRead(PADStatus* status)
 {
     XE_API(10, "PADRead");
+    if (xe_net_active())
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            PADStatus& s = status[i];
+            memset(&s, 0, sizeof(s));
+            s.err = xe_net_pad(s_netFrame, i, &s.button, &s.stickX, &s.stickY, &s.substickX, &s.substickY,
+                               &s.triggerLeft, &s.triggerRight)
+                        ? PAD_ERR_NONE
+                        : PAD_ERR_NO_CONTROLLER;
+        }
+        return 0;
+    }
     for (int i = 0; i < 4; i++)
     {
         PADStatus& s = status[i];
         memset(&s, 0, sizeof(s));
-        if (xe_input_read(i, &s.button, &s.stickX, &s.stickY, &s.substickX, &s.substickY, &s.triggerLeft,
-                          &s.triggerRight))
+        // ONLINE (F1): no lockstep o controle de verdade fica de fora; só os toques programados, por quadro do jogo
+        if (!xe_lockstep() && xe_input_read(i, &s.button, &s.stickX, &s.stickY, &s.substickX, &s.substickY,
+                                            &s.triggerLeft, &s.triggerRight))
             s.err = PAD_ERR_NONE;
         else
             s.err = PAD_ERR_NO_CONTROLLER;
@@ -101,7 +124,7 @@ u32 PADRead(PADStatus* status)
         autopress_init();
     if (s_autoCount > 0)
     {
-        const u32 now = xe_vi_retraces();
+        const u32 now = xe_lockstep() ? xe_lock_frame() : xe_vi_retraces();
         for (int k = 0; k < s_autoCount; k++)
         {
             AutoPress& a = s_auto[k];

@@ -179,6 +179,7 @@ DWORD s_gameThreadId = 0;
 int xe_cpu_enabled(void) { return t_disabled ? 0 : 1; }
 int xe_cpu_in_handler(void) { return t_inHandler; }
 void* xe_cpu_taker(void) { return s_cpuTaker; }  // de onde a thread que segura a trava a tomou (xe_vi.cpp)
+int xe_on_game_thread(void) { return GetCurrentThreadId() == s_gameThreadId; }  // ONLINE: xe_dvd.cpp
 
 int xe_cpu_disable(void* who)
 {

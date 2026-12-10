@@ -1,0 +1,45 @@
+--- a/src/NL/nlMath.cpp
++++ b/src/NL/nlMath.cpp
+@@ -4,6 +4,18 @@
+ #include "math.h"
+ 
+ unsigned int nlDefaultSeed = 0x12345678;
++
++#ifdef TARGET_XENON
++// ONLINE (estudo F1): STR_LOCK_TRACE=de-ate registra quem sorteia com nlDefaultSeed nesses quadros (xe_vi.cpp)
++extern "C" void* _ReturnAddress(void);
++#pragma intrinsic(_ReturnAddress)
++extern "C" void xe_lock_rng_note(const void* seed, unsigned caller);
++#define XE_RNG_NOTE(s)                                               \
++    if ((s) == &nlDefaultSeed)                                       \
++    xe_lock_rng_note((s), (unsigned)_ReturnAddress())
++#else
++#define XE_RNG_NOTE(s)
++#endif
+ 
+ struct coeffs
+ {
+@@ -389,6 +401,7 @@
+     unsigned int mod;
+     unsigned int seed;
+ 
++    XE_RNG_NOTE(pSeed);
+     float range = fMax - fMin;
+     float scale = (1.0f / 2147483647.0f) * range;
+     mod = (seed = *pSeed) % 0x7FFFFFFFu;
+@@ -409,6 +422,7 @@
+     unsigned int mod;
+     unsigned int seed;
+ 
++    XE_RNG_NOTE(pSeed);
+     mod = (seed = *pSeed) % 0x7FFFFFFFu;
+     next = seed ^ 0x1d872b41;
+     temp = next ^ (next >> 5);
+@@ -424,6 +438,7 @@
+     uint next;
+     uint temp;
+ 
++    XE_RNG_NOTE(seed);
+     uint result = *seed % range;
+     next = *seed ^ 0x1d872b41;
+     temp = next ^ (next >> 5);

@@ -1,0 +1,19 @@
+--- a/src/NL/nlTask.cpp
++++ b/src/NL/nlTask.cpp
+@@ -31,8 +31,16 @@
+ /**
+  * Offset/Address/Size: 0x18 | 0x801D2914 | size: 0x150
+  */
++#ifdef TARGET_XENON
++// ONLINE: o comeco de cada quadro do jogo conta o quadro do lockstep e troca os botoes (xe_vi.cpp)
++extern "C" void xe_lock_frame_begin(void);
++#endif
++
+ void nlTaskManager::RunAllTasks()
+ {
++#ifdef TARGET_XENON
++    xe_lock_frame_begin();
++#endif
+     f32 tickerDifference;
+     f32 deltaTime;
+     f32 clampedDeltaTime;

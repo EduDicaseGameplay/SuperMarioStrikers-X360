@@ -1,0 +1,4 @@
+papel=host
+porta=47340
+jogadores=2
+atraso=4

@@ -1,0 +1,62 @@
+--- a/src/Game/main.cpp
++++ b/src/Game/main.cpp
+@@ -28,6 +28,26 @@
+ #include "Game/Audio/AudioLoader.h"
+ #include "Game/Audio/AudioEventHandler.h"
+ #include "Game/Audio/CrowdMood.h"
++#ifdef TARGET_XENON
++#include "Game/Ball.h" // ONLINE (estudo F1): estado da bola no hash do lockstep
++extern "C" int xe_lockstep(void);
++// ONLINE (estudo F1): o que duas rodadas em lockstep tem que ter igual a cada quadro (Source/xenon/platform/xe_vi.cpp).
++extern "C" unsigned xe_game_state_hash(unsigned out[4])
++{
++    out[0] = nlDefaultSeed;
++    out[1] = out[2] = out[3] = 0;
++    if (g_pBall != NULL)
++    {
++        const nlVector3& p = g_pBall->GetPosition();
++        out[1] = *(const unsigned*)&p.x ^ (*(const unsigned*)&p.y * 31u);
++        out[2] = *(const unsigned*)&p.z;
++    }
++    unsigned h = 2166136261u;
++    for (int i = 0; i < 3; i++)
++        h = (h ^ out[i]) * 16777619u;
++    return h;
++}
++#endif
+ #include "Game/FE/LidOpenMessage.h"
+ #include "Game/FE/FEAudio.h"
+ #include "Game/FE/feInput.h"
+@@ -173,7 +193,12 @@
+     {
+         nlBreak();
+     }
++#ifdef TARGET_XENON
++    // ONLINE (estudo F1): no lockstep a semente e a mesma em todas as maquinas (no online, a do host)
++    nlSetRandomSeed(xe_lockstep() ? 0x5EED1234u : OSGetTick(), &nlDefaultSeed);
++#else
+     nlSetRandomSeed(OSGetTick(), &nlDefaultSeed);
++#endif
+     bool globalTexturesLoaded = glLoadTextureBundle("global.glt");
+     if (!globalTexturesLoaded)
+     {
+--- a/src/NL/nlTicker.cpp
++++ b/src/NL/nlTicker.cpp
+@@ -26,8 +26,17 @@
+ /**
+  * Offset/Address/Size: 0x64 | 0x801D28D8 | size: 0x20
+  */
++#ifdef TARGET_XENON
++extern "C" int xe_lockstep(void);         // Source/xenon/platform/xe_vi.cpp (ONLINE, estudo F1)
++extern "C" unsigned xe_lock_frame(void);
++#endif
+ u32 nlGetTicker()
+ {
++#ifdef TARGET_XENON
++    // ONLINE (estudo F1): no lockstep o tempo do jogo e o numero do quadro x 1/30 s, igual em todas as maquinas
++    if (xe_lockstep())
++        return xe_lock_frame() * ((__OSBusClock >> 2) / 30);
++#endif
+     return OSGetTick();
+ }
+ 

@@ -1,0 +1,70 @@
+SUPER MARIO STRIKERS X360 - ONLINE DE 2 JOGADORES (experimental)
+================================================================
+
+O online e de 2 jogadores, um em cada console. O HOST e o jogador 1 e manda nos menus;
+o CLIENTE e o jogador 2. Cada um joga com o controle 1 do seu console. Os dois consoles
+rodam exatamente a mesma partida (lockstep), entao funciona pela internet tambem.
+
+No online NAO tem cartao de memoria: os dois comecam do zero, sem os saves de cada um
+(senao as partidas ficariam diferentes). Se o jogo avisar que nao ha cartao, o host
+confirma para seguir sem salvar.
+
+Os dois precisam dos arquivos do jogo da mesma versao (disco americano G4QE01) e da
+MESMA default.xex (compilada do mesmo codigo).
+
+Pastas:
+  console_HOST\     strikers_online.txt de host
+  console_CLIENTE\  strikers_online.txt de cliente
+  pc\               o PC no lugar de um dos consoles, para testar com um console so
+
+
+COMO INSTALAR EM CADA CONSOLE
+-----------------------------
+  Faca uma COPIA da pasta do jogo no console (ex.: SuperMarioStrikersX360_Online) e
+  coloque o strikers_online.txt certo junto da default.xex.
+  Sem o strikers_online.txt o jogo e o normal, com save.
+
+
+DOIS CONSOLES NA MESMA REDE
+---------------------------
+  1. Um console com o arquivo de console_HOST, o outro com o de console_CLIENTE.
+  2. Abra o jogo PRIMEIRO no host, depois no cliente. Os dois ficam parados no inicio
+     ate se acharem (o cliente procura o host sozinho na rede); entao os dois comecam juntos.
+  3. Amistoso: o host escolhe nos menus; cada um escolhe um lado.
+
+
+PELA INTERNET
+-------------
+  - Quem for host abre no roteador a porta UDP 47340 para o IP do console dele
+    (redirecionamento de porta) e passa o IP publico dele para o outro.
+  - No strikers_online.txt do cliente, tire o # da linha "host=" e ponha esse IP.
+  - Se a operadora do host usa CGNAT (IP compartilhado), a porta nao abre: troquem de
+    lado ou peca um IP publico a operadora.
+
+
+TESTE COM UM CONSOLE SO (PC no lugar do outro)
+----------------------------------------------
+  Precisa do Python 3 no PC (marque "Add python.exe to PATH" na instalacao).
+  - PC como host: console com o arquivo de console_CLIENTE; no PC, pc\PC_HOST.bat.
+  - PC como jogador 2: console com o arquivo de console_HOST; no PC, pc\JOGADOR2.bat.
+  Se o Windows perguntar sobre o firewall, clique em PERMITIR. O PC acha o console
+  sozinho na rede de casa. Teclas do PC (ou um controle de Xbox no PC):
+     setas (ou W A S D) .. analogico        ESPACO (ou K) .. A     L .. B
+     J .. X     I .. Y     U .. Z           ENTER .. START
+     SHIFT .. R     CTRL .. L
+
+
+SE ALGUEM SAIR
+--------------
+  - Na espera do inicio (tela preta), segure B no controle 1 por 1 segundo: o online
+    e desligado e o jogo segue normal, com save.
+  - Se o outro jogador sair no meio do jogo, o seu fica parado uns 10 segundos e depois
+    continua sem ele (o personagem dele fica parado). Da para pausar, sair pelo menu ou
+    ir para a dashboard pelo botao Guide.
+
+
+SE NAO CONECTAR
+---------------
+  O strikers.log (na pasta do jogo) tem as linhas [net]: IP do console, pacotes
+  recebidos e erros. Para conferir se os dois consoles ficaram iguais, compare os
+  strikers.log dos dois com:  python -I Tools\compare_lock.py host.log cliente.log

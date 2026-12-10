@@ -254,6 +254,8 @@ BOOL DVDClose(DVDFileInfo* fileInfo)
     return TRUE;
 }
 
+static void lock_note_read(const DVDCommandBlock* cb);  // abaixo (ONLINE)
+
 BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, DVDCallback callback, s32 prio)
 {
     (void)prio;
@@ -268,6 +270,7 @@ BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset,
     cb->length = (u32)length;
     cb->transferredSize = 0;
     fileInfo->callback = callback;
+    lock_note_read(cb);
     if (!xe_dvd_host_read(s_entries[e].hostPath, addr, (u32)offset, (u32)length, read_done, fileInfo))
     {
         xe_log("[dvd] fila cheia; leitura de %s adiada", s_entries[e].gcPath);
@@ -283,10 +286,105 @@ BOOL DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset,
     return TRUE;
 }
 
+// ONLINE (lockstep): cada console lê do seu disco no seu ritmo, então "pronto" não pode depender do relógio. O jogo
+// lê sem callback e pergunta o estado (nlFileGC, uma vez por quadro, ou em laço numa carga síncrona). Regra igual em
+// todos os consoles:
+//  - uma leitura pedida no quadro F aparece pronta a partir do quadro F + kLockFrames; se até lá ela não terminou, o
+//    começo daquele quadro espera por ela (xe_dvd_lock_frame);
+//  - a mesma leitura perguntada de novo no mesmo quadro é um laço de espera: aí a pergunta espera o fim ali mesmo.
+// Histórico: a 1a versão (2026-12-09) esperava sempre na pergunta; sincronizou, mas travava o jogo 100 a 250 ms nas
+// leituras grandes durante a partida, e o som em fluxo (torcida, narração) chiava.
+int xe_lockstep(void);
+unsigned xe_lock_frame(void);
+int xe_on_game_thread(void);
+int xe_cpu_enabled(void);
+void xe_sys_yield(void);
+static const unsigned kLockFrames = 2;
+struct LockRead
+{
+    const DVDCommandBlock* cb;
+    unsigned frame;      // quadro do pedido
+    unsigned pollFrame;  // quadro da última pergunta
+};
+static LockRead s_lockReads[64];
+
+static LockRead* lock_find(const DVDCommandBlock* cb)
+{
+    for (int i = 0; i < 64; i++)
+        if (s_lockReads[i].cb == cb)
+            return &s_lockReads[i];
+    return 0;
+}
+
+static void lock_note_read(const DVDCommandBlock* cb)
+{
+    if (!xe_lockstep() || !xe_on_game_thread())  // o quadro só é certo na thread do jogo
+        return;
+    LockRead* r = lock_find(cb);
+    for (int i = 0; !r && i < 64; i++)
+        if (!s_lockReads[i].cb)
+            r = &s_lockReads[i];
+    if (!r)
+        return;  // tabela cheia: essa leitura fica com a regra antiga (espera na pergunta)
+    r->cb = cb;
+    r->frame = xe_lock_frame();
+    r->pollFrame = 0xFFFFFFFFu;
+}
+
+static bool busy(const DVDCommandBlock* cb) { return cb->state == DVD_STATE_BUSY || cb->state == DVD_STATE_WAITING; }
+
+static void wait_done(const DVDCommandBlock* cb)
+{
+    if (!xe_cpu_enabled())  // com as interrupções desligadas a conclusão não chegaria
+    {
+        static int logged = 0;
+        if (!logged++)
+            xe_log("[dvd] lockstep: espera com as interrupcoes desligadas; sem espera");
+        return;
+    }
+    while (busy(cb))
+    {
+        xe_irq_run();
+        xe_sys_yield();
+    }
+}
+
+// Começo do quadro F (xe_vi.cpp, xe_lock_frame_begin): toda leitura que tem de aparecer pronta neste quadro termina aqui.
+void xe_dvd_lock_frame(unsigned frame)
+{
+    for (int i = 0; i < 64; i++)
+    {
+        LockRead& r = s_lockReads[i];
+        if (r.cb && frame >= r.frame + kLockFrames)
+        {
+            wait_done(r.cb);
+            r.cb = 0;  // já visível: a resposta é a de verdade (pronto)
+        }
+    }
+}
+
 s32 DVDGetCommandBlockStatus(const DVDCommandBlock* block)
 {
     XE_API(6, "DVDGetCommandBlockStatus");
     xe_irq_run();  // laços de espera do jogo: o fim da leitura chega aqui
+    if (xe_lockstep() && xe_on_game_thread())
+    {
+        LockRead* r = lock_find(block);
+        if (r)
+        {
+            const unsigned f = xe_lock_frame();
+            if (r->pollFrame == f || f >= r->frame + kLockFrames)
+            {
+                wait_done(block);  // laço de espera no mesmo quadro (ou já na hora): o fim, aqui
+                r->cb = 0;
+                return block->state;
+            }
+            r->pollFrame = f;
+            return DVD_STATE_BUSY;  // ainda não, mesmo que já tenha terminado
+        }
+        if (busy(block))
+            wait_done(block);  // sem registro (tabela cheia): espera na pergunta
+    }
     return block->state;
 }
 
@@ -294,6 +392,13 @@ s32 DVDGetDriveStatus(void)
 {
     XE_API(7, "DVDGetDriveStatus");
     xe_irq_run();
+    if (xe_lockstep() && xe_on_game_thread())
+    {
+        for (int i = 0; i < 64; i++)
+            if (s_lockReads[i].cb)
+                return DVD_STATE_BUSY;  // alguma leitura ainda não visível: ocupado, igual em todos
+        return DVD_STATE_END;
+    }
     return xe_dvd_host_busy() ? DVD_STATE_BUSY : DVD_STATE_END;
 }
 

@@ -14,6 +14,8 @@
 #include <stdlib.h>
 #include "xe_platform.h"
 
+extern "C" int xe_net_active(void);  // xe_net.cpp (ONLINE)
+
 extern "C" {
 void xe_sys_mkdir(const char* path);
 int xe_sys_delete(const char* path);
@@ -151,8 +153,21 @@ int find(const char* name)
     return -1;
 }
 
+// No online (xe_net.cpp) não há cartão: cada console tem o seu, e o jogo de todos tem de começar do mesmo estado.
+bool online_no_card(void)
+{
+    static int s_logged = 0;
+    if (!xe_net_active())
+        return false;
+    if (!s_logged++)
+        xe_log("[card] online: sem cartao (todos os consoles comecam do mesmo estado)");
+    return true;
+}
+
 s32 chan_ok(s32 chan)
 {
+    if (online_no_card())
+        return CARD_RESULT_NOCARD;
     if (chan == 0)
         return s_mounted ? CARD_RESULT_READY : CARD_RESULT_NOCARD;
     return chan == 1 ? CARD_RESULT_NOCARD : CARD_RESULT_FATAL_ERROR;
@@ -270,7 +285,7 @@ void CARDInit(void) { load_dir(); }
 s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize)
 {
     XE_API(11, "CARDProbeEx");
-    if (chan != 0)
+    if (chan != 0 || online_no_card())
         return CARD_RESULT_NOCARD;
     if (memSize)
         *memSize = 16;  // Mbit
@@ -284,6 +299,8 @@ s32 CARDMountAsync(s32 chan, void* workArea, CARDCallback detachCallback, CARDCa
     XE_API(13, "CARDMountAsync");
     (void)workArea;
     (void)detachCallback;
+    if (online_no_card())
+        return complete(attachCallback, chan, CARD_RESULT_NOCARD);
     if (chan != 0)
         return complete(attachCallback, chan, chan == 1 ? CARD_RESULT_NOCARD : CARD_RESULT_FATAL_ERROR);
     load_dir();

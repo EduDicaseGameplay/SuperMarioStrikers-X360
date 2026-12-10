@@ -1,0 +1,7 @@
+papel=cliente
+porta=47340
+jogadores=2
+atraso=4
+# sem a linha host, procura o host sozinho na rede de casa.
+# pela internet: tire o # da linha abaixo e ponha o IP publico do host.
+# host=0.0.0.0
