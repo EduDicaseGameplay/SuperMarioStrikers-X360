@@ -1,0 +1,70 @@
+SUPER MARIO STRIKERS X360 - MINI TUTORIAL: ONLINE, OFFLINE E IP PÚBLICO
+=========================================================================
+
+Quem liga o online é o arquivo strikers_online.txt, que fica na pasta do jogo, junto da
+default.xex. O jogo procura exatamente esse nome.
+
+
+1. JOGAR OFFLINE (o jogo normal, com save)
+-----------------------------------------
+Escolha um dos três jeitos:
+
+  a) Apagar o arquivo strikers_online.txt da pasta do jogo.
+
+  b) Renomear o arquivo, por exemplo para strikers_online_off.txt.
+     Qualquer outro nome serve: o jogo só procura strikers_online.txt.
+     Para voltar ao online, é só renomear de volta para strikers_online.txt.
+
+  c) Deixar o arquivo como está e, ao abrir o jogo, segurar o botão B no controle 1.
+     Com o online ligado, o jogo fica numa tela preta esperando o outro jogador.
+     Segure B por 1 segundo nessa tela: o online é desligado e o jogo segue normal,
+     com save. Serve tanto para quem é host quanto para quem é cliente, e é o jeito
+     mais rápido quando o outro jogador não vai jogar naquele dia.
+
+  Dica: se você joga online e offline com frequência, deixe duas pastas do jogo no
+  console, uma com o strikers_online.txt e outra sem.
+
+
+2. QUEM PODE SER O HOST
+-----------------------
+  - Só quem é HOST precisa abrir a porta no roteador (UDP 47340, apontando para o IP
+    do console). O cliente não precisa fazer nada no roteador.
+  - Para abrir a porta funcionar, o roteador do host precisa ter um IP PÚBLICO.
+
+  Como saber se o seu IP é público:
+    1. Entre na página do seu roteador e procure o IP de "WAN" (ou "Internet").
+       Atenção: é o IP de WAN, não o de WLAN (WLAN é a rede Wi-Fi da sua casa).
+    2. Abra no navegador um site como meuip.com.br e veja o IP que ele mostra.
+    3. Se os dois forem IGUAIS, o seu IP é público e você pode ser o host.
+       Se forem DIFERENTES, você está atrás da rede da operadora (CGNAT) e a porta não
+       vai abrir: nesse caso o outro jogador é que deve ser o host.
+
+  IPs de WAN que NÃO são públicos (são privados ou compartilhados pela operadora):
+    100.64.x.x até 100.127.x.x   (CGNAT, o mais comum: geralmente começa com 100.)
+    10.x.x.x
+    172.16.x.x até 172.31.x.x
+    192.168.x.x                  (aparece quando há um roteador ligado em outro)
+
+
+3. SE VOCÊ QUER SER O HOST E NÃO TEM IP PÚBLICO
+-----------------------------------------------
+  Ligue ou mande mensagem para o seu provedor de internet e peça um IP público.
+  Exemplo do que falar:
+
+    "Preciso de um IP público (fora do CGNAT) na minha conexão, porque uso jogos
+     online e serviços específicos que precisam de redirecionamento de portas."
+
+  - Muitos provedores liberam sem custo; alguns cobram ou oferecem um plano com IP fixo.
+  - Não precisa ser IP fixo: um IP público que muda de vez em quando já funciona.
+    Só confira o IP no meuip.com.br antes de jogar e passe o número atualizado para
+    o seu amigo colocar na linha host= do strikers_online.txt dele.
+  - Depois que o provedor liberar, reinicie o roteador e confira de novo (passo 2).
+
+
+4. RESUMO
+---------
+  Online:                  strikers_online.txt na pasta do jogo (host ou cliente).
+  Offline:                 apague ou renomeie o arquivo, ou segure B na tela preta.
+  Host:                    precisa de IP público + porta UDP 47340 aberta no roteador.
+  Cliente:                 só coloca o IP público do host na linha host= do arquivo.
+  O outro jogador saiu:    em uns 10 segundos o jogo continua sem ele.

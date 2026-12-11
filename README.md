@@ -60,7 +60,8 @@ one in `Online/console_CLIENTE`. Without that file the game is the normal one, w
 - If a player leaves, the other one goes on after about 10 seconds. Holding B for a second on the waiting screen
   drops online and starts the normal game.
 
-The full guide (in Portuguese) is in `Online/LEIA-ME_ONLINE.txt`. `Online/pc` lets a PC take the place of one of the
+The full guide (in Portuguese) is in `Online/LEIA-ME_ONLINE.txt`, and a short one on playing offline and on who can
+host (public IP) in `Online/COMO_JOGAR_ONLINE_E_OFFLINE.txt`. `Online/pc` lets a PC take the place of one of the
 consoles for testing (Python 3, keyboard or an Xbox controller).
 
 ---
@@ -108,7 +109,8 @@ Os dois consoles usam a mesma `default.xex` (compilada do mesmo código) e os me
 - Se um jogador sair, o outro continua depois de uns 10 segundos. Segurar B por um segundo na tela de espera desliga
   o online e começa o jogo normal.
 
-O guia completo está em `Online/LEIA-ME_ONLINE.txt`. `Online/pc` deixa um PC no lugar de um dos consoles para testar
+O guia completo está em `Online/LEIA-ME_ONLINE.txt`, e um curto sobre jogar offline e quem pode ser host (IP público) em
+`Online/COMO_JOGAR_ONLINE_E_OFFLINE.txt`. `Online/pc` deixa um PC no lugar de um dos consoles para testar
 (Python 3, teclado ou controle de Xbox).
 
 Super Mario Strikers is a trademark of Nintendo. This project is not affiliated with or endorsed by Nintendo.
